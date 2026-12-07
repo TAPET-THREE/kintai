@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>勤怠管理アプリ（公開サーバー版）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f6f3ec; --surface:#fffdf8; --surface2:#f0ece1; --text:#23272e; --dim:#6f6a5e; --border:#e3ded2;
+  --accent:#1d3a5f; --accent-text:#fff; --stamp:#c8402e; --ok:#1a7f4b; --warn:#b7791f; --radius:14px;
+}
+@media (prefers-color-scheme:dark){
+  :root{ --bg:#14161c; --surface:#1e2129; --surface2:#262a33; --text:#eceae4; --dim:#9b978c; --border:#33363f; --accent:#7ea6d8; --accent-text:#0f172a; --stamp:#e0684f; }
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans JP",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+button,[role="button"],select,input,textarea{font:inherit}
+button,select,input:not([type="checkbox"]){min-height:44px}
+textarea{min-height:44px}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.wrap{max-width:880px;margin:0 auto;padding:0 16px 48px}
+.topbar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--border)}
+.topbar-in{max-width:880px;margin:0 auto;padding:10px 16px}
+.conn-badge{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin-bottom:8px}
+.dot{width:10px;height:10px;border-radius:50%;background:#a8a29e;flex-shrink:0}
+.dot.on{background:var(--ok)}
+.dot.off{background:var(--warn)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{flex:1;min-width:0;border:0;border-radius:999px;padding:10px 4px;font-weight:700;font-size:14px;background:transparent;color:var(--dim);cursor:pointer;white-space:nowrap}
+@media(max-width:480px){.tab{font-size:12.5px}}
+.tab.active{background:var(--accent);color:var(--accent-text)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.clock{text-align:center;padding:28px 0 8px}
+.clock-date{color:var(--dim);font-weight:500;font-size:14px}
+.clock-time{font-size:52px;font-weight:700;line-height:1.1;letter-spacing:-.02em}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.chip{border:2px solid var(--border);background:var(--surface);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;min-height:44px}
+.chip.active{border-color:var(--accent);background:var(--accent);color:var(--accent-text)}
+.sdot{width:8px;height:8px;border-radius:50%;background:var(--border)}
+.sdot.working{background:var(--stamp)} .sdot.break{background:#d97706} .sdot.done{background:var(--accent)}
+.chip.active .sdot.done{background:#fff}
+.badge{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;color:#fff;white-space:nowrap}
+.badge.off{background:#a8a29e;color:#fff} .badge.working{background:var(--stamp)} .badge.break{background:#d97706} .badge.done{background:var(--accent)}
+label{font-size:14px;font-weight:700;display:block}
+input[type="text"],input[type="password"],input[type="time"],input[type="number"],input[type="url"],select,textarea{width:100%;margin-top:6px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);padding:10px 12px;font-weight:400}
+textarea{resize:vertical}
+.btn{border:0;border-radius:999px;padding:10px 20px;font-weight:700;cursor:pointer;min-height:44px}
+.btn-accent{background:var(--accent);color:var(--accent-text)}
+.btn-outline{border:1.5px solid var(--border);background:var(--surface);color:var(--text)}
+.btn:disabled{opacity:.45}
+.stamp-row{display:flex;gap:16px;justify-content:center;align-items:flex-start;margin-top:20px}
+.stamp-main{width:128px;height:128px;border-radius:50%;border:4px solid var(--stamp);background:var(--stamp);color:#fff;font-size:24px;font-weight:900;cursor:pointer;flex-shrink:0}
+.stamp-main:disabled{border-color:var(--border);background:var(--border);color:var(--dim)}
+.stamp-side{flex:1;display:flex;flex-direction:column;gap:10px;padding-top:4px}
+.stamp-side button{border:2px solid var(--accent);color:var(--accent);background:var(--surface);border-radius:12px;padding:12px;font-weight:700;font-size:16px;cursor:pointer;min-height:48px}
+.stamp-side button:disabled{border-color:var(--border);color:var(--dim)}
+.list{list-style:none;margin:12px 0 0;padding:0;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);overflow:hidden}
+.list li{border-bottom:1px solid var(--border);padding:14px 16px}
+.list li:last-child{border-bottom:0}
+.err{color:var(--stamp);font-weight:700;font-size:14px}
+.notice{background:var(--surface2);border-radius:10px;padding:12px 14px;font-size:13px}
+.success{background:#e6f4ec;border:1px solid #a7d7bb;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:700;text-align:center}
+@media (prefers-color-scheme:dark){.success{background:#143324;border-color:#2a5a40}}
+h2{font-size:17px;margin:28px 0 0} h3{font-size:14px;color:var(--dim);margin:0}
+pre.sql{background:#111827;color:#e5e7eb;border-radius:12px;padding:16px;overflow-x:auto;font-size:12.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.steps{counter-reset:step;list-style:none;padding:0;margin:12px 0}
+.steps li{padding:12px 0 12px 44px;position:relative;border-bottom:1px solid var(--border)}
+.steps li::before{counter-increment:step;content:counter(step);position:absolute;left:0;top:10px;width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--accent-text);display:flex;align-items:center;justify-content:center;font-weight:900}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.modal{background:var(--surface);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px}
+@media(min-width:640px){.modal-bg{align-items:center}.modal{border-radius:20px}}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.month-nav{display:flex;align-items:center;justify-content:space-between;margin-top:20px}
+.month-nav button{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:8px 16px;font-weight:700;cursor:pointer}
+.view{display:none}.view.active{display:block}
+a{color:var(--accent);font-weight:700}
+.small{font-size:13px;color:var(--dim)}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="topbar-in">
+  <div class="conn-badge"><span class="dot off" id="connDot"></span><span id="connLabel">共有データベースに接続しています…</span></div>
+  <nav class="tabs" aria-label="画面切り替え">
+    <button class="tab active" data-tab="punch">打刻</button>
+    <button class="tab" data-tab="month">月次レポート</button>
+    <button class="tab" data-tab="employees">従業員</button>
+    <button class="tab" data-tab="share">共有設定</button>
+  </nav>
+</div></header>
+
+<main class="wrap">
+
+<!-- ============ 打刻 ============ -->
+<section id="view-punch" class="view active">
+  <div class="clock"><div class="clock-date" id="clockDate">—</div><div class="clock-time mono" id="clockTime">--:--:--</div></div>
+  <div class="chips" id="empChips"></div>
+
+  <div class="card" style="margin-top:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <strong style="font-size:18px" id="selName">—</strong><span id="selBadge"></span>
+    </div>
+    <p class="mono small" id="selSummary" style="margin:6px 0 0"></p>
+
+    <div id="formOff">
+      <div style="margin-top:14px"><label>勤務場所<input type="text" id="inLoc" placeholder="例：本社、在宅、客先"></label></div>
+      <div style="margin-top:12px"><label>出勤時日報（本日の業務予定）<textarea id="inStart" rows="3" placeholder="例：午前は定例会議、午後は資料作成"></textarea></label></div>
+      <p class="small">入力してから「出勤」を押すと、日報と勤務場所も一緒に登録されます（空欄でも打刻できます）。</p>
+    </div>
+    <div id="formWorking" style="display:none">
+      <div class="notice" id="savedInfo" style="margin-top:14px"></div>
+      <div style="margin-top:12px"><label>退勤時日報（本日の業務内容）<textarea id="inEnd" rows="3" placeholder="例：資料作成が完了。明日はレビュー対応"></textarea></label></div>
+      <p class="small">入力してから「退勤」を押すと、日報も一緒に登録されます（空欄でも打刻できます）。</p>
+    </div>
+
+    <div class="stamp-row">
+      <button class="stamp-main" id="btnIn">出勤</button>
+      <div class="stamp-side">
+        <button id="btnOut">退勤</button>
+        <button id="btnBreak">休憩開始</button>
+      </div>
+    </div>
+    <div id="punchMsg" style="margin-top:14px"></div>
+    <p class="err" id="punchErr"></p>
+  </div>
+
+  <h2>本日の勤務状況</h2>
+  <ul class="list" id="todayList"></ul>
+</section>
+
+<!-- ============ 月次レポート ============ -->
+<section id="view-month" class="view">
+  <div id="lockBox" style="padding-top:32px">
+    <div class="card" style="max-width:420px;margin:0 auto">
+      <h2 style="margin-top:0">月次レポート</h2>
+      <p class="small">月次レポートを表示するにはパスワードを入力してください。パスワードは共有データベース側で照合されます（このページには保存されていません）。</p>
+      <form id="pwForm"><label>パスワード<input type="password" id="pwInput" autocomplete="current-password"></label>
+      <p class="err" id="pwErr"></p>
+      <button class="btn btn-accent" style="width:100%" type="submit">レポートを表示</button></form>
+    </div>
+  </div>
+  <div id="reportBox" style="display:none">
+    <div class="month-nav"><button id="prevMonth">← 前月</button><strong style="font-size:18px" id="monthLabel"></strong><button id="nextMonth">翌月 →</button></div>
+    <div style="text-align:right;margin-top:6px"><button id="lockBtn" style="background:none;border:0;text-decoration:underline;color:var(--dim);cursor:pointer;min-height:36px">レポートをロックする</button></div>
+    <h3 style="margin-top:8px">従業員別集計</h3>
+    <ul class="list" id="summaryList"></ul>
+    <div style="display:flex;gap:8px;margin-top:18px;align-items:flex-end">
+      <label style="flex:1">従業員<select id="filterEmp"><option value="all">全員</option></select></label>
+      <button class="btn btn-accent" id="csvBtn">CSV出力</button>
+    </div>
+    <div id="dailyBox"></div>
+  </div>
+</section>
+
+<!-- ============ 従業員 ============ -->
+<section id="view-employees" class="view">
+  <h2>従業員を追加</h2>
+  <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px" id="addForm">
+    <input type="text" id="addName" placeholder="名前（例：山田 太郎）" aria-label="名前">
+    <input type="text" id="addDept" placeholder="部署・役職（任意）" aria-label="部署・役職">
+    <button class="btn btn-accent" id="addBtn">追加</button>
+  </div>
+  <p class="err" id="addErr"></p>
+  <h2>従業員一覧 <span class="small" id="empCount"></span></h2>
+  <ul class="list" id="empList"></ul>
+</section>
+
+<!-- ============ 共有設定 ============ -->
+<section id="view-share" class="view">
+  <h2 style="font-size:20px">データ共有について</h2>
+  <p>このページは、共有データベース <strong>Supabase</strong> への接続情報があらかじめ設定済みです。誰がどの端末で開いても、設定なしでそのまま全員分の打刻データが1か所に集まります。</p>
+
+  <div class="card" style="margin-top:16px">
+    <h2 style="margin-top:0">テーブル作成用SQL</h2>
+    <p class="small">Supabaseの「SQL Editor」に下のSQLを貼り付けて「Run」を1回押してください（テーブル作成・読み書き用の関数の用意・月次レポートのパスワード設定まで含まれていて、何度実行してもエラーにならない形になっています）。SQLの中の【パスワード】の部分は、お使いの月次レポート用パスワードに書き換えてから実行してください。テーブルへの直接アクセスは閉じられていて、月次レポートのデータはパスワード照合を通ったときだけデータベース側から返されます。このページにはパスワードもハッシュも保存されません。</p>
+    <p style="font-weight:700;margin-bottom:6px">SQL（コピーして使ってください）</p>
+    <pre class="sql" id="sqlText">create table if not exists employees (
+  id bigint generated always as identity primary key,
+  name text not null,
+  department text not null default ''
+);
+create table if not exists attendance (
+  id bigint generated always as identity primary key,
+  employee_id bigint not null references employees(id) on delete cascade,
+  work_date text not null,
+  clock_in_at bigint,
+  clock_out_at bigint,
+  break_start_at bigint,
+  break_minutes int not null default 0,
+  start_report text not null default '',
+  end_report text not null default '',
+  work_location text not null default '',
+  note text not null default '',
+  unique(employee_id, work_date)
+);
+create extension if not exists pgcrypto;
+create table if not exists app_settings (
+  key text primary key,
+  value text not null
+);
+
+-- テーブルへの直接アクセスは閉じ、読み書きは下の関数経由のみにする
+alter table employees enable row level security;
+alter table attendance enable row level security;
+alter table app_settings enable row level security;
+drop policy if exists "public access" on employees;
+drop policy if exists "public access" on attendance;
+revoke all on employees from anon, authenticated;
+revoke all on attendance from anon, authenticated;
+
+-- 月次レポートのパスワード（ハッシュのみ保存。【パスワード】を書き換えてから実行）
+insert into app_settings (key, value)
+values ('report_pw_hash', encode(digest('【パスワード】', 'sha256'), 'hex'))
+on conflict (key) do update set value = excluded.value;
+
+create or replace function list_employees()
+returns table(id bigint, name text, department text)
+language sql security definer set search_path = public
+as $$ select id, name, department from employees order by id $$;
+
+create or replace function add_employee(p_name text, p_department text)
+returns table(id bigint, name text, department text)
+language sql security definer set search_path = public
+as $$ insert into employees(name, department)
+      values (p_name, coalesce(p_department, ''))
+      returning id, name, department $$;
+
+create or replace function update_employee(p_id bigint, p_name text, p_department text)
+returns void
+language sql security definer set search_path = public
+as $$ update employees set name = p_name, department = coalesce(p_department, '') where id = p_id $$;
+
+create or replace function delete_employee(p_id bigint)
+returns void
+language sql security definer set search_path = public
+as $$ delete from employees where id = p_id $$;
+
+create or replace function get_today(p_work_date text)
+returns table(id bigint, employee_id bigint, work_date text, clock_in_at bigint, clock_out_at bigint, break_start_at bigint, break_minutes int, start_report text, end_report text, work_location text, note text)
+language sql security definer set search_path = public
+as $$ select id, employee_id, work_date, clock_in_at, clock_out_at, break_start_at, break_minutes, start_report, end_report, work_location, note
+      from attendance where work_date = p_work_date order by id $$;
+
+create or replace function save_attendance(p_employee_id bigint, p_work_date text, p_clock_in_at bigint, p_clock_out_at bigint, p_break_start_at bigint, p_break_minutes int, p_start_report text, p_end_report text, p_work_location text, p_note text)
+returns table(id bigint, employee_id bigint, work_date text, clock_in_at bigint, clock_out_at bigint, break_start_at bigint, break_minutes int, start_report text, end_report text, work_location text, note text)
+language sql security definer set search_path = public
+as $$
+  insert into attendance(employee_id, work_date, clock_in_at, clock_out_at, break_start_at, break_minutes, start_report, end_report, work_location, note)
+  values (p_employee_id, p_work_date, p_clock_in_at, p_clock_out_at, p_break_start_at, coalesce(p_break_minutes, 0), coalesce(p_start_report, ''), coalesce(p_end_report, ''), coalesce(p_work_location, ''), coalesce(p_note, ''))
+  on conflict (employee_id, work_date) do update set
+    clock_in_at = excluded.clock_in_at, clock_out_at = excluded.clock_out_at,
+    break_start_at = excluded.break_start_at, break_minutes = excluded.break_minutes,
+    start_report = excluded.start_report, end_report = excluded.end_report,
+    work_location = excluded.work_location, note = excluded.note
+  returning id, employee_id, work_date, clock_in_at, clock_out_at, break_start_at, break_minutes, start_report, end_report, work_location, note
+$$;
+
+create or replace function check_report_password(pw text)
+returns boolean
+language sql security definer set search_path = public, extensions
+as $$ select exists (
+        select 1 from app_settings
+        where key = 'report_pw_hash'
+          and value = encode(digest(pw, 'sha256'), 'hex')
+      ) $$;
+
+create or replace function get_month_report(p_pw text, p_month text)
+returns table(id bigint, employee_id bigint, work_date text, clock_in_at bigint, clock_out_at bigint, break_start_at bigint, break_minutes int, start_report text, end_report text, work_location text, note text)
+language sql security definer set search_path = public, extensions
+as $$ select id, employee_id, work_date, clock_in_at, clock_out_at, break_start_at, break_minutes, start_report, end_report, work_location, note
+      from attendance
+      where check_report_password(p_pw) and work_date like p_month || '%'
+      order by id $$;
+
+create or replace function get_all_records(p_pw text)
+returns table(id bigint, employee_id bigint, work_date text, clock_in_at bigint, clock_out_at bigint, break_start_at bigint, break_minutes int, start_report text, end_report text, work_location text, note text)
+language sql security definer set search_path = public, extensions
+as $$ select id, employee_id, work_date, clock_in_at, clock_out_at, break_start_at, break_minutes, start_report, end_report, work_location, note
+      from attendance
+      where check_report_password(p_pw)
+      order by id $$;
+
+create or replace function update_record(p_pw text, p_id bigint, p_clock_in_at bigint, p_clock_out_at bigint, p_break_start_at bigint, p_break_minutes int, p_start_report text, p_end_report text, p_work_location text, p_note text)
+returns boolean
+language plpgsql security definer set search_path = public, extensions
+as $$
+begin
+  if not check_report_password(p_pw) then return false; end if;
+  update attendance set
+    clock_in_at = p_clock_in_at, clock_out_at = p_clock_out_at,
+    break_start_at = p_break_start_at, break_minutes = coalesce(p_break_minutes, 0),
+    start_report = coalesce(p_start_report, ''), end_report = coalesce(p_end_report, ''),
+    work_location = coalesce(p_work_location, ''), note = coalesce(p_note, '')
+  where id = p_id;
+  return found;
+end $$;
+
+create or replace function delete_record(p_pw text, p_id bigint)
+returns boolean
+language plpgsql security definer set search_path = public, extensions
+as $$
+begin
+  if not check_report_password(p_pw) then return false; end if;
+  delete from attendance where id = p_id;
+  return found;
+end $$;
+
+grant execute on function list_employees() to anon, authenticated;
+grant execute on function add_employee(text, text) to anon, authenticated;
+grant execute on function update_employee(bigint, text, text) to anon, authenticated;
+grant execute on function delete_employee(bigint) to anon, authenticated;
+grant execute on function get_today(text) to anon, authenticated;
+grant execute on function save_attendance(bigint, text, bigint, bigint, bigint, int, text, text, text, text) to anon, authenticated;
+grant execute on function check_report_password(text) to anon, authenticated;
+grant execute on function get_month_report(text, text) to anon, authenticated;
+grant execute on function get_all_records(text) to anon, authenticated;
+grant execute on function update_record(text, bigint, bigint, bigint, bigint, int, text, text, text, text) to anon, authenticated;
+grant execute on function delete_record(text, bigint) to anon, authenticated;</pre>
+    <button class="btn btn-outline" id="copySql">SQLをコピー</button>
+    <span class="small" id="copyMsg"></span>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2 style="margin-top:0">共有データベースへの接続</h2>
+    <p class="small" id="connStatus">現在：共有データベースに接続しています…</p>
+    <p class="small">接続先（Project URL と公開キー）はこのアプリに設定済みで、開くたびに自動で接続します。別のデータベースに切り替えたい場合のみ、下の欄を変更して「接続する」を押してください。</p>
+    <label>Project URL<input type="url" id="sbUrl" placeholder="https://xxxxxxxx.supabase.co"></label>
+    <label style="margin-top:10px">公開キー（anon / publishable）<input type="text" id="sbKey" placeholder="sb_publishable_…"></label>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <button class="btn btn-accent" id="sbConnect">接続する</button>
+      <button class="btn btn-outline" id="sbDisconnect">切断する</button>
+    </div>
+    <p class="err" id="sbErr"></p>
+    <p class="small">リンクを知っている人は誰でも打刻できる公開運用です。月次レポートは従来どおりパスワードで保護されます。</p>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2 style="margin-top:0">データのバックアップ（接続前・接続後どちらでも）</h2>
+    <p class="small">全データをJSONファイルとして書き出し／読み込みできます。端末を移るときや、万一のときの控えに使ってください。</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button class="btn btn-outline" id="exportJson">JSONで書き出す</button>
+      <label class="btn btn-outline" style="display:inline-flex;align-items:center;cursor:pointer">JSONを読み込む<input type="file" id="importJson" accept="application/json" style="display:none"></label>
+    </div>
+    <p class="small" id="ioMsg"></p>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2 style="margin-top:0">前アプリからの変更点</h2>
+    <ul style="margin:8px 0;padding-left:20px">
+      <li>名簿15名はそのまま引き継いでいます（前アプリの打刻履歴はサーバーが別ため引き継げません）。</li>
+      <li>打刻・勤務場所・出勤時／退勤時日報・休憩・本日の状況・月次集計・CSV出力・記録の修正／削除・従業員の追加／編集／削除は前アプリと同じです。</li>
+      <li>月次レポートのパスワードは、上のSQLを実行するときに設定したものを使います。照合はデータベース側で行われ、レポートのデータは照合が通るまでこのページに読み込まれません。</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<div id="modalRoot"></div>
+
+<script>
+"use strict";
+/* ===== 初期データ：前アプリに登録済みの15名 ===== */
+var INITIAL_EMPLOYEES=[
+["伊藤淳二","代表取締役社長"],["田中雄介","専務"],["田中雅史","常務"],["片桐祐介","営業部部長"],["深澤勇気","営業部次長"],
+["佐々木飛鳥","営業部主任"],["小澤沙緒里","営業部主任"],["室谷彬子","企画部課長"],["渡多恵","企画部"],["中村育美","企画部"],
+["山下勝利","常務"],["五野井崇","店舗運営部統括マネジャー"],["増田高志","営業部課長"],["野間口かほり","販売促進部"],["坂あゆみ","経理課課長"]
+];
+/* 月次レポートのパスワードは、このページ内では保持も照合もしない。
+   照合は共有データベース（Supabase）側の関数 check_report_password が行い、
+   ハッシュは anon から読み取れない app_settings テーブルにだけ保存される。
+   設定方法は「共有設定」タブのSQLを参照。 */
+/* ===== 共有データベース（Supabase）の接続情報：アプリに設定済み =====
+   publishable キーはブラウザ向けの公開キーで、アプリへの埋め込みが前提のキーです。 */
+var EMBEDDED_SB_URL="https://shiwtjmiirwpioxjdbeu.supabase.co";
+var EMBEDDED_SB_KEY="sb_publishable_PLPnLyxxJaWg6nsHjNUg6w_qthfa7NF";
+
+var state={
+  employees: INITIAL_EMPLOYEES.map(function(e,i){return{id:i+1,name:e[0],department:e[1]};}),
+  records:[], /* {id,employeeId,workDate,clockInAt,clockOutAt,breakStartAt,breakMinutes,startReport,endReport,workLocation,note} */
+  nextEmpId:16, nextRecId:1,
+  selectedId:1, unlocked:false, reportPw:"", month:null, filterId:"all",
+  sb:null, sbUrl:"", sbKey:""
+};
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+
+/* ===== 日時（Asia/Tokyo） ===== */
+function tokyoDateStr(d){var p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d);var g=function(t){var x=p.find(function(q){return q.type===t});return x?x.value:""};return g("year")+"-"+g("month")+"-"+g("day")}
+function fmtTime(ms){if(ms==null)return"—";return new Intl.DateTimeFormat("ja-JP",{timeZone:"Asia/Tokyo",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(ms))}
+function fmtTimeInput(ms){if(ms==null)return"";var p=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Tokyo",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date(ms));var g=function(t){var x=p.find(function(q){return q.type===t});return x?x.value:"00"};return g("hour")+":"+g("minute")}
+function fmtClock(d){return new Intl.DateTimeFormat("ja-JP",{timeZone:"Asia/Tokyo",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(d)}
+function fmtTodayLabel(d){return new Intl.DateTimeFormat("ja-JP",{timeZone:"Asia/Tokyo",month:"long",day:"numeric",weekday:"short"}).format(d)}
+function weekdayJa(ds){var a=ds.split("-").map(Number);return"日月火水木金土"[new Date(Date.UTC(a[0],a[1]-1,a[2])).getUTCDay()]}
+function fmtDur(min){var h=Math.floor(min/60),m=min%60;if(h===0)return m+"分";return m===0?h+"時間":h+"時間"+m+"分"}
+function shiftMonth(month,delta){var a=month.split("-").map(Number);var d=new Date(Date.UTC(a[0],a[1]-1+delta,1));return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")}
+function monthLabel(m){var a=m.split("-");return a[0]+"年"+Number(a[1])+"月"}
+
+function todayStr(){return tokyoDateStr(new Date())}
+function recordOf(empId,date){return state.records.find(function(r){return r.employeeId===empId&&r.workDate===date})}
+function statusOf(rec){if(!rec||rec.clockInAt==null)return"off";if(rec.clockOutAt!=null)return"done";if(rec.breakStartAt!=null)return"break";return"working"}
+var STATUS_LABEL={off:"未出勤",working:"勤務中",break:"休憩中",done:"退勤済"};
+function liveBreak(rec,now){return rec.breakMinutes+(rec.breakStartAt!=null?Math.max(0,Math.round((now-rec.breakStartAt)/60000)):0)}
+function workMinutes(rec,now){if(!rec||rec.clockInAt==null)return null;var end=rec.clockOutAt!=null?rec.clockOutAt:now;return Math.max(0,Math.round((end-rec.clockInAt)/60000)-liveBreak(rec,now))}
+function completedMinutes(rec){if(!rec||rec.clockInAt==null||rec.clockOutAt==null)return null;return Math.max(0,Math.round((rec.clockOutAt-rec.clockInAt)/60000)-rec.breakMinutes)}
+
+/* ===== Supabase 同期（接続時のみ） ===== */
+function setConn(on,msg){
+  $("connDot").className="dot "+(on?"on":"off");
+  $("connLabel").textContent=msg;
+  $("connStatus").textContent="現在："+msg;
+}
+function mapRow(r){return{id:r.id,employeeId:r.employee_id,workDate:r.work_date,clockInAt:r.clock_in_at,clockOutAt:r.clock_out_at,breakStartAt:r.break_start_at,breakMinutes:r.break_minutes||0,startReport:r.start_report||"",endReport:r.end_report||"",workLocation:r.work_location||"",note:r.note||""}}
+/* 接続時はテーブルへ直接アクセスせず、Supabase側の関数（RPC）経由でのみ読み書きする。
+   起動時に読み込むのは従業員名簿と「本日分」だけ。月次レポートのデータは
+   パスワード照合を通った後、その月分だけを関数経由で取得する。 */
+async function sbPull(){
+  if(!state.sb)return;
+  var e=await state.sb.rpc("list_employees");
+  if(e.error)throw e.error;
+  if(e.data&&e.data.length){state.employees=e.data.map(function(r){return{id:r.id,name:r.name,department:r.department||""}});state.nextEmpId=Math.max.apply(null,state.employees.map(function(x){return x.id}).concat([0]))+1}
+  var t=await state.sb.rpc("get_today",{p_work_date:todayStr()});
+  if(t.error)throw t.error;
+  var td=todayStr();
+  state.records=state.records.filter(function(r){return r.workDate!==td}).concat((t.data||[]).map(mapRow));
+  state.nextRecId=Math.max.apply(null,state.records.map(function(x){return x.id}).concat([0]))+1;
+}
+async function sbPushRecord(rec){
+  if(!state.sb)return;
+  try{
+    var res=await state.sb.rpc("save_attendance",{p_employee_id:rec.employeeId,p_work_date:rec.workDate,p_clock_in_at:rec.clockInAt,p_clock_out_at:rec.clockOutAt,p_break_start_at:rec.breakStartAt,p_break_minutes:rec.breakMinutes,p_start_report:rec.startReport,p_end_report:rec.endReport,p_work_location:rec.workLocation,p_note:rec.note});
+    if(!res.error&&res.data&&res.data[0])rec.id=res.data[0].id;
+  }catch(err){console.warn(err)}
+}
+async function sbSeedIfEmpty(){
+  if(!state.sb)return;
+  var e=await state.sb.rpc("list_employees");
+  if(!e.error&&e.data&&e.data.length===0){
+    for(var i=0;i<INITIAL_EMPLOYEES.length;i++){await state.sb.rpc("add_employee",{p_name:INITIAL_EMPLOYEES[i][0],p_department:INITIAL_EMPLOYEES[i][1]})}
+  }
+}
+async function fetchMonth(){
+  if(!state.sb||!state.reportPw)return;
+  var res=await state.sb.rpc("get_month_report",{p_pw:state.reportPw,p_month:state.month});
+  if(res.error||!res.data)return;
+  var m=state.month;
+  state.records=state.records.filter(function(r){return r.workDate.indexOf(m)!==0}).concat(res.data.map(mapRow));
+}
+async function connectSupabase(url,key,silent){
+  $("sbErr").textContent="";
+  try{
+    if(!window.supabase)throw new Error("Supabaseライブラリを読み込めませんでした。通信環境を確認してください。");
+    var client=window.supabase.createClient(url,key);
+    var test=await client.rpc("list_employees");
+    if(test.error)throw new Error("接続できませんでした："+test.error.message+"（データベース側の設定＝「共有設定」タブのSQLの実行が未完了の可能性があります）");
+    state.sb=client;state.sbUrl=url;state.sbKey=key;
+    try{localStorage.setItem("kintai_sb",JSON.stringify({url:url,key:key}))}catch(e){}
+    await sbSeedIfEmpty();await sbPull();
+    setConn(true,"共有データベース接続済み — 全員の打刻が1か所に集まります");
+    renderAll();
+    if(!silent)$("sbErr").textContent="";
+    return true;
+  }catch(err){
+    if(!silent)$("sbErr").textContent=err.message||String(err);
+    state.sb=null;setConn(false,"共有データベース未接続 — この端末内モードで動作中");
+    return false;
+  }
+}
+
+/* ===== 打刻 ===== */
+function getOrCreate(empId,date){
+  var r=recordOf(empId,date);
+  if(r)return r;
+  r={id:state.nextRecId++,employeeId:empId,workDate:date,clockInAt:null,clockOutAt:null,breakStartAt:null,breakMinutes:0,startReport:"",endReport:"",workLocation:"",note:""};
+  state.records.push(r);return r;
+}
+async function punch(kind){
+  $("punchErr").textContent="";
+  var empId=state.selectedId, date=todayStr(), now=Date.now();
+  var rec=getOrCreate(empId,date);
+  try{
+    if(kind==="clockIn"){
+      if(rec.clockInAt!=null&&rec.clockOutAt==null)throw new Error("すでに出勤済みです");
+      rec.clockInAt=now;rec.clockOutAt=null;rec.breakStartAt=null;rec.breakMinutes=0;
+      rec.workLocation=$("inLoc").value.trim();rec.startReport=$("inStart").value.trim();rec.endReport="";
+    }else if(kind==="clockOut"){
+      if(rec.clockInAt==null||rec.clockOutAt!=null)throw new Error("出勤打刻がありません");
+      rec.endReport=$("inEnd").value.trim();
+      if(rec.breakStartAt!=null){rec.breakMinutes+=Math.max(0,Math.round((now-rec.breakStartAt)/60000));rec.breakStartAt=null}
+      rec.clockOutAt=now;
+    }else if(kind==="breakStart"){
+      if(rec.clockInAt==null||rec.clockOutAt!=null)throw new Error("勤務中ではありません");
+      if(rec.breakStartAt!=null)throw new Error("すでに休憩中です");
+      rec.breakStartAt=now;kind="breakStart";
+    }else if(kind==="breakEnd"){
+      if(rec.breakStartAt==null)throw new Error("休憩中ではありません");
+      rec.breakMinutes+=Math.max(0,Math.round((now-rec.breakStartAt)/60000));rec.breakStartAt=null;
+    }
+    await sbPushRecord(rec);
+    var emp=state.employees.find(function(e){return e.id===empId});
+    var labels={clockIn:"出勤",clockOut:"退勤",breakStart:"休憩開始",breakEnd:"休憩終了"};
+    $("punchMsg").innerHTML='<div class="success">'+esc(emp?emp.name:"")+"さんの「"+labels[kind]+"」を "+fmtTime(now)+" に記録しました"+(state.sb?"（共有データベースに保存済み）":"")+"</div>";
+    if(kind==="clockIn")$("inEnd").value="";
+    renderPunch();
+  }catch(err){$("punchErr").textContent=err.message}
+}
+
+/* ===== 描画：打刻 ===== */
+function renderPunch(){
+  var now=new Date(), nowMs=now.getTime(), date=todayStr();
+  $("clockDate").textContent=fmtTodayLabel(now);
+  $("clockTime").textContent=fmtClock(now);
+  /* chips */
+  $("empChips").innerHTML=state.employees.map(function(e){
+    var st=statusOf(recordOf(e.id,date));
+    return '<button class="chip'+(e.id===state.selectedId?" active":"")+'" data-emp="'+e.id+'">'+esc(e.name)+'<span class="sdot '+st+'"></span></button>';
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-emp]"),function(b){
+    b.addEventListener("click",function(){state.selectedId=Number(b.getAttribute("data-emp"));$("punchMsg").innerHTML="";$("punchErr").textContent="";syncDrafts();renderPunch()});
+  });
+  var sel=state.employees.find(function(e){return e.id===state.selectedId})||state.employees[0];
+  if(!sel)return;
+  if(sel.id!==state.selectedId)state.selectedId=sel.id;
+  var rec=recordOf(sel.id,date), st=statusOf(rec);
+  $("selName").textContent=sel.name+" さん";
+  $("selBadge").innerHTML='<span class="badge '+st+'">'+STATUS_LABEL[st]+"</span>";
+  $("selSummary").textContent=rec&&rec.clockInAt!=null?("出勤 "+fmtTime(rec.clockInAt)+(rec.clockOutAt!=null?" ・ 退勤 "+fmtTime(rec.clockOutAt):"")+" ・ 休憩 "+fmtDur(liveBreak(rec,nowMs))+" ・ 実働 "+fmtDur(workMinutes(rec,nowMs)||0)):"";
+  var off=(st==="off"||st==="done");
+  $("formOff").style.display=off?"block":"none";
+  $("formWorking").style.display=off?"none":"block";
+  if(!off){
+    var info="";
+    if(rec&&rec.workLocation)info+="<p style='margin:0'><strong>勤務場所：</strong>"+esc(rec.workLocation)+"</p>";
+    if(rec&&rec.startReport)info+="<p style='margin:4px 0 0;white-space:pre-wrap'><strong>出勤時日報：</strong>"+esc(rec.startReport)+"</p>";
+    $("savedInfo").innerHTML=info;$("savedInfo").style.display=info?"block":"none";
+  }
+  $("btnIn").textContent=st==="done"?"再出勤":"出勤";
+  $("btnIn").disabled=!(st==="off"||st==="done");
+  $("btnOut").disabled=!(st==="working"||st==="break");
+  var bb=$("btnBreak");
+  bb.textContent=st==="break"?"休憩終了":"休憩開始";
+  bb.disabled=!(st==="working"||st==="break");
+  bb.onclick=function(){punch(st==="break"?"breakEnd":"breakStart")};
+  /* 本日の状況 */
+  $("todayList").innerHTML=state.employees.map(function(e){
+    var r=recordOf(e.id,date), s=statusOf(r), wm=r?workMinutes(r,nowMs):null;
+    var detail=r&&r.clockInAt!=null?(fmtTime(r.clockInAt)+" 〜 "+fmtTime(r.clockOutAt)+(wm!=null?" ・ 実働 "+fmtDur(wm):"")):"本日はまだ打刻がありません";
+    var extra="";
+    if(r&&r.workLocation)extra+='<p class="small" style="margin:2px 0 0">勤務場所：'+esc(r.workLocation)+"</p>";
+    if(r&&r.startReport)extra+='<p style="font-size:12px;margin:2px 0 0;white-space:pre-wrap"><strong>出勤時日報：</strong>'+esc(r.startReport)+"</p>";
+    if(r&&r.endReport)extra+='<p style="font-size:12px;margin:2px 0 0;white-space:pre-wrap"><strong>退勤時日報：</strong>'+esc(r.endReport)+"</p>";
+    return '<li><div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><strong style="font-size:14px">'+esc(e.name)+'</strong>'+(e.department?' <span class="small">'+esc(e.department)+"</span>":"")+'<p class="mono small" style="margin:2px 0 0">'+detail+"</p>"+extra+'</div><span class="badge '+s+'">'+STATUS_LABEL[s]+"</span></div></li>";
+  }).join("");
+}
+var draftEmpId=null;
+function syncDrafts(){
+  var rec=recordOf(state.selectedId,todayStr());
+  $("inLoc").value=rec?rec.workLocation:"";
+  $("inStart").value=rec?rec.startReport:"";
+  $("inEnd").value=rec?rec.endReport:"";
+  draftEmpId=state.selectedId;
+}
+
+/* ===== 描画：月次 ===== */
+function monthRecords(){
+  var all=state.records.filter(function(r){return r.workDate.indexOf(state.month)===0});
+  if(state.filterId!=="all")all=all.filter(function(r){return r.employeeId===Number(state.filterId)});
+  return all;
+}
+function renderMonth(){
+  if(!state.unlocked){$("lockBox").style.display="block";$("reportBox").style.display="none";return}
+  $("lockBox").style.display="none";$("reportBox").style.display="block";
+  $("monthLabel").textContent=monthLabel(state.month);
+  var all=state.records.filter(function(r){return r.workDate.indexOf(state.month)===0});
+  var sums=state.employees.map(function(e){
+    var mine=all.filter(function(r){return r.employeeId===e.id&&r.clockInAt!=null});
+    var total=mine.reduce(function(s,r){return s+(completedMinutes(r)||0)},0);
+    return{e:e,days:mine.length,total:total};
+  }).filter(function(s){return s.days>0});
+  $("summaryList").innerHTML=sums.length?sums.map(function(s){
+    return '<li><div style="display:flex;justify-content:space-between;gap:10px"><span><strong style="font-size:14px">'+esc(s.e.name)+'</strong>'+(s.e.department?' <span class="small">'+esc(s.e.department)+"</span>":"")+'</span><span class="mono" style="font-size:14px">'+s.days+"日 ・ <strong>"+fmtDur(s.total)+"</strong></span></div></li>";
+  }).join(""):'<li class="small">この月の勤務記録はまだありません。</li>';
+  var sel=$("filterEmp");
+  var cur=sel.value||"all";
+  sel.innerHTML='<option value="all">全員</option>'+state.employees.map(function(e){return'<option value="'+e.id+'">'+esc(e.name)+"</option>"}).join("");
+  sel.value=state.employees.some(function(e){return String(e.id)===cur})?cur:"all";
+  var recs=monthRecords().slice().sort(function(a,b){return a.workDate<b.workDate?1:-1});
+  var byDate={};recs.forEach(function(r){(byDate[r.workDate]=byDate[r.workDate]||[]).push(r)});
+  var dates=Object.keys(byDate).sort().reverse();
+  $("dailyBox").innerHTML=dates.length?dates.map(function(d){
+    return '<h2 style="font-size:15px" class="mono">'+d.slice(5).replace("-","/")+"（"+weekdayJa(d)+'）</h2><ul class="list">'+byDate[d].map(function(r){
+      var emp=state.employees.find(function(e){return e.id===r.employeeId});
+      var wm=completedMinutes(r);
+      var extra="";
+      if(r.workLocation)extra+='<p style="font-size:12px;margin:2px 0 0">勤務場所：'+esc(r.workLocation)+"</p>";
+      if(r.startReport)extra+='<p style="font-size:12px;margin:2px 0 0;white-space:pre-wrap"><strong>出勤時日報：</strong>'+esc(r.startReport)+"</p>";
+      if(r.endReport)extra+='<p style="font-size:12px;margin:2px 0 0;white-space:pre-wrap"><strong>退勤時日報：</strong>'+esc(r.endReport)+"</p>";
+      if(r.note)extra+='<p style="font-size:12px;margin:2px 0 0">備考：'+esc(r.note)+"</p>";
+      return '<li><div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:14px">'+esc(emp?emp.name:"")+'</strong><button class="btn btn-outline" style="min-height:36px;padding:4px 14px;font-size:12px" data-edit="'+r.id+'">修正</button></div><p class="mono small" style="margin:2px 0 0">'+fmtTime(r.clockInAt)+" 〜 "+fmtTime(r.clockOutAt)+" ・ 休憩 "+fmtDur(r.breakMinutes)+" ・ 実働 "+(wm!=null?fmtDur(wm):"—（退勤打刻なし）")+"</p>"+extra+"</li>";
+    }).join("")+"</ul>";
+  }).join(""):'<p class="small" style="text-align:center;padding:24px 0">表示する記録がありません。</p>';
+  Array.prototype.forEach.call(document.querySelectorAll("[data-edit]"),function(b){
+    b.addEventListener("click",function(){openEditor(Number(b.getAttribute("data-edit")))});
+  });
+}
+function openEditor(recId){
+  var r=state.records.find(function(x){return x.id===recId});if(!r)return;
+  var emp=state.employees.find(function(e){return e.id===r.employeeId});
+  $("modalRoot").innerHTML=
+  '<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-label="勤怠記録の修正">'+
+  '<h2 style="margin-top:0">'+esc(emp?emp.name:"")+" さん ・ "+r.workDate+"（"+weekdayJa(r.workDate)+'）</h2>'+
+  '<div class="grid2"><label>出勤時刻<input type="time" id="edIn" value="'+fmtTimeInput(r.clockInAt)+'"></label>'+
+  '<label>退勤時刻<input type="time" id="edOut" value="'+fmtTimeInput(r.clockOutAt)+'"></label></div>'+
+  '<label style="margin-top:10px">休憩（分）<input type="number" id="edBreak" value="'+r.breakMinutes+'"></label>'+
+  '<label style="margin-top:10px">勤務場所<input type="text" id="edLoc" value="'+esc(r.workLocation)+'"></label>'+
+  '<label style="margin-top:10px">出勤時日報<textarea id="edStart" rows="3">'+esc(r.startReport)+'</textarea></label>'+
+  '<label style="margin-top:10px">退勤時日報<textarea id="edEnd" rows="3">'+esc(r.endReport)+'</textarea></label>'+
+  '<label style="margin-top:10px">備考<input type="text" id="edNote" value="'+esc(r.note)+'" placeholder="例：打刻忘れのため修正"></label>'+
+  '<p class="err" id="edErr"></p>'+
+  '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-outline" style="flex:1" id="edCancel">キャンセル</button><button class="btn btn-accent" style="flex:1" id="edSave">保存する</button></div>'+
+  '<div id="edDelBox"><button id="edDel" style="width:100%;background:none;border:0;color:var(--stamp);font-weight:700;cursor:pointer;margin-top:10px;min-height:40px">この記録を削除</button></div>'+
+  "</div></div>";
+  $("edCancel").onclick=function(){$("modalRoot").innerHTML=""};
+  $("edSave").onclick=async function(){
+    var ci=$("edIn").value, co=$("edOut").value;
+    if(!ci&&!co){$("edErr").textContent="出勤・退勤のどちらかを入力してください";return}
+    var base=Date.parse(r.workDate+"T00:00:00+09:00");
+    var toMs=function(v){if(!v)return null;var a=v.split(":").map(Number);return base+(a[0]*60+a[1])*60000};
+    var nIn=toMs(ci), nOut=toMs(co);
+    if(nIn!=null&&nOut!=null&&nOut<nIn){$("edErr").textContent="退勤時刻が出勤時刻より前になっています";return}
+    r.clockInAt=nIn;r.clockOutAt=nOut;r.breakMinutes=Math.max(0,Number($("edBreak").value||0));
+    r.workLocation=$("edLoc").value.trim();r.startReport=$("edStart").value.trim();r.endReport=$("edEnd").value.trim();r.note=$("edNote").value.trim();
+    if(nIn==null||nOut!=null)r.breakStartAt=null;
+    if(state.sb){
+      var res=await state.sb.rpc("update_record",{p_pw:state.reportPw,p_id:r.id,p_clock_in_at:r.clockInAt,p_clock_out_at:r.clockOutAt,p_break_start_at:r.breakStartAt,p_break_minutes:r.breakMinutes,p_start_report:r.startReport,p_end_report:r.endReport,p_work_location:r.workLocation,p_note:r.note});
+      if(res.error||res.data!==true){$("edErr").textContent="保存できませんでした（パスワード照合に失敗したか、接続が切れています）";return}
+    }
+    $("modalRoot").innerHTML="";renderMonth();renderPunch();
+  };
+  $("edDel").onclick=function(){
+    $("edDelBox").innerHTML='<div style="border:1.5px solid var(--stamp);border-radius:12px;padding:12px;margin-top:10px"><p style="font-weight:700;font-size:14px;margin:0">この記録を削除しますか？元に戻せません。</p><div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-outline" style="flex:1" id="edDelNo">やめる</button><button class="btn" style="flex:1;background:var(--stamp);color:#fff" id="edDelYes">削除する</button></div></div>';
+    $("edDelNo").onclick=function(){openEditor(recId)};
+    $("edDelYes").onclick=async function(){
+      if(state.sb){try{await state.sb.rpc("delete_record",{p_pw:state.reportPw,p_id:recId})}catch(e){}}
+      state.records=state.records.filter(function(x){return x.id!==recId});
+      $("modalRoot").innerHTML="";renderMonth();renderPunch();
+    };
+  };
+}
+function exportCsv(){
+  var recs=monthRecords();
+  var escCsv=function(v){v=String(v==null?"":v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  var lines=recs.map(function(r){
+    var emp=state.employees.find(function(e){return e.id===r.employeeId});
+    return [r.workDate,escCsv(emp?emp.name:""),escCsv(emp?emp.department:""),escCsv(r.workLocation),r.clockInAt!=null?fmtTime(r.clockInAt):"",r.clockOutAt!=null?fmtTime(r.clockOutAt):"",String(r.breakMinutes),String(completedMinutes(r)!=null?completedMinutes(r):""),escCsv(r.startReport),escCsv(r.endReport),escCsv(r.note)].join(",");
+  });
+  var csv="﻿"+["日付,従業員,部署,勤務場所,出勤,退勤,休憩(分),実働(分),出勤時日報,退勤時日報,備考"].concat(lines).join("\r\n");
+  var url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  var a=document.createElement("a");a.href=url;a.download="勤怠_"+state.month+".csv";a.click();URL.revokeObjectURL(url);
+}
+
+/* ===== 描画：従業員 ===== */
+function renderEmployees(){
+  $("empCount").textContent=state.employees.length+"名";
+  $("empList").innerHTML=state.employees.map(function(e){
+    return '<li><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><strong style="font-size:14px">'+esc(e.name)+'</strong>'+(e.department?'<div class="small">'+esc(e.department)+"</div>":"")+'</div><button class="btn btn-outline" style="min-height:36px;padding:4px 14px;font-size:12px" data-eedit="'+e.id+'">編集</button><button class="btn btn-outline" style="min-height:36px;padding:4px 14px;font-size:12px;color:var(--stamp)" data-edel="'+e.id+'">削除</button></div><div id="emp-act-'+e.id+'"></div></li>';
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-eedit]"),function(b){
+    b.addEventListener("click",function(){
+      var id=Number(b.getAttribute("data-eedit"));var e=state.employees.find(function(x){return x.id===id});
+      $("emp-act-"+id).innerHTML='<div style="margin-top:10px;display:flex;flex-direction:column;gap:8px"><input type="text" id="ee-name-'+id+'" value="'+esc(e.name)+'" aria-label="名前"><input type="text" id="ee-dept-'+id+'" value="'+esc(e.department)+'" placeholder="部署・役職（任意）" aria-label="部署・役職"><div style="display:flex;gap:8px"><button class="btn btn-accent" id="ee-save-'+id+'">保存</button><button class="btn btn-outline" id="ee-cancel-'+id+'">キャンセル</button></div></div>';
+      $("ee-cancel-"+id).onclick=renderEmployees;
+      $("ee-save-"+id).onclick=async function(){
+        var nm=$("ee-name-"+id).value.trim();if(!nm)return;
+        e.name=nm;e.department=$("ee-dept-"+id).value.trim();
+        if(state.sb){try{await state.sb.rpc("update_employee",{p_id:id,p_name:e.name,p_department:e.department})}catch(err){}}
+        renderAll();
+      };
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-edel]"),function(b){
+    b.addEventListener("click",function(){
+      var id=Number(b.getAttribute("data-edel"));var e=state.employees.find(function(x){return x.id===id});
+      $("emp-act-"+id).innerHTML='<div style="border:1.5px solid var(--stamp);border-radius:12px;padding:12px;margin-top:10px"><p style="font-weight:700;font-size:14px;margin:0">'+esc(e.name)+"さんを削除しますか？勤怠記録もすべて削除され、元に戻せません。</p><div style='display:flex;gap:8px;margin-top:8px'><button class='btn btn-outline' style='flex:1' id='ed-no-"+id+"'>やめる</button><button class='btn' style='flex:1;background:var(--stamp);color:#fff' id='ed-yes-"+id+"'>削除する</button></div></div>";
+      $("ed-no-"+id).onclick=renderEmployees;
+      $("ed-yes-"+id).onclick=async function(){
+        state.employees=state.employees.filter(function(x){return x.id!==id});
+        state.records=state.records.filter(function(r){return r.employeeId!==id});
+        if(state.selectedId===id)state.selectedId=state.employees[0]?state.employees[0].id:1;
+        if(state.sb){try{await state.sb.rpc("delete_employee",{p_id:id})}catch(err){}}
+        renderAll();
+      };
+    });
+  });
+}
+
+function renderAll(){renderPunch();renderMonth();renderEmployees()}
+
+/* ===== イベント ===== */
+Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){
+  t.addEventListener("click",function(){
+    Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(x){x.classList.remove("active")});
+    t.classList.add("active");
+    Array.prototype.forEach.call(document.querySelectorAll(".view"),function(v){v.classList.remove("active")});
+    $("view-"+t.getAttribute("data-tab")).classList.add("active");
+  });
+});
+$("btnIn").addEventListener("click",function(){punch("clockIn")});
+$("btnOut").addEventListener("click",function(){punch("clockOut")});
+$("pwForm").addEventListener("submit",async function(ev){
+  ev.preventDefault();
+  $("pwErr").textContent="";
+  if(!state.sb){$("pwErr").textContent="共有データベースに接続できていないため、パスワードを照合できません。接続を確認してから再度お試しください。";return}
+  var pw=$("pwInput").value;
+  try{
+    var res=await state.sb.rpc("check_report_password",{pw:pw});
+    if(res.error)throw res.error;
+    if(res.data===true){state.unlocked=true;state.reportPw=pw;$("pwInput").value="";await fetchMonth();renderMonth()}
+    else{$("pwErr").textContent="パスワードが正しくありません"}
+  }catch(e){
+    $("pwErr").textContent="照合できませんでした。「共有設定」タブのSQL（パスワード照合の設定を含む）を実行済みか確認してください。";
+  }
+});
+$("lockBtn").addEventListener("click",function(){
+  state.unlocked=false;state.reportPw="";
+  var td=todayStr();state.records=state.records.filter(function(r){return r.workDate===td});
+  renderMonth();
+});
+$("prevMonth").addEventListener("click",async function(){state.month=shiftMonth(state.month,-1);await fetchMonth();renderMonth()});
+$("nextMonth").addEventListener("click",async function(){state.month=shiftMonth(state.month,1);await fetchMonth();renderMonth()});
+$("filterEmp").addEventListener("change",function(){state.filterId=$("filterEmp").value;renderMonth()});
+$("csvBtn").addEventListener("click",exportCsv);
+$("addBtn").addEventListener("click",async function(){
+  var nm=$("addName").value.trim();
+  if(!nm){$("addErr").textContent="名前を入力してください";return}
+  $("addErr").textContent="";
+  var emp={id:state.nextEmpId++,name:nm,department:$("addDept").value.trim()};
+  state.employees.push(emp);
+  if(state.sb){try{var res=await state.sb.rpc("add_employee",{p_name:emp.name,p_department:emp.department});if(!res.error&&res.data&&res.data[0])emp.id=res.data[0].id}catch(err){}}
+  $("addName").value="";$("addDept").value="";renderAll();
+});
+$("copySql").addEventListener("click",function(){
+  var t=$("sqlText").textContent;
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){$("copyMsg").textContent="コピーしました"});
+});
+$("sbConnect").addEventListener("click",function(){
+  var url=$("sbUrl").value.trim(),key=$("sbKey").value.trim();
+  if(!url||!key){$("sbErr").textContent="URLとキーの両方を入力してください";return}
+  connectSupabase(url,key,false);
+});
+$("sbDisconnect").addEventListener("click",function(){
+  state.sb=null;try{localStorage.removeItem("kintai_sb")}catch(e){}
+  setConn(false,"共有データベース未接続 — この端末内モードで動作中");
+});
+$("exportJson").addEventListener("click",async function(){
+  var recs=state.records, note="書き出しました。";
+  if(state.sb&&state.unlocked&&state.reportPw){
+    var res=await state.sb.rpc("get_all_records",{p_pw:state.reportPw});
+    if(!res.error&&res.data){recs=res.data.map(mapRow);note="全データを書き出しました。"}
+  }else if(state.sb){
+    note="書き出しました（本日分と表示中の月のみ。全データの書き出しは月次レポートを開いた状態で行ってください）。";
+  }
+  var data=JSON.stringify({employees:state.employees,records:recs},null,2);
+  var url=URL.createObjectURL(new Blob([data],{type:"application/json"}));
+  var a=document.createElement("a");a.href=url;a.download="勤怠データ_"+todayStr()+".json";a.click();URL.revokeObjectURL(url);
+  $("ioMsg").textContent=note;
+});
+$("importJson").addEventListener("change",function(){
+  var f=$("importJson").files[0];if(!f)return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    try{var d=JSON.parse(rd.result);if(!d.employees||!d.records)throw new Error("形式が違います");
+      state.employees=d.employees;state.records=d.records;
+      state.nextEmpId=Math.max.apply(null,state.employees.map(function(x){return x.id}).concat([0]))+1;
+      state.nextRecId=Math.max.apply(null,state.records.map(function(x){return x.id}).concat([0]))+1;
+      state.selectedId=state.employees[0]?state.employees[0].id:1;
+      $("ioMsg").textContent="読み込みました（"+state.employees.length+"名・記録"+state.records.length+"件）。読み込んだ内容はこの端末内の表示用で、共有データベースへは反映されません。";
+      syncDrafts();renderAll();
+    }catch(e){$("ioMsg").textContent="読み込めませんでした："+e.message}
+  };
+  rd.readAsText(f);
+});
+
+/* ===== 起動 ===== */
+state.month=todayStr().slice(0,7);
+syncDrafts();renderAll();
+setInterval(renderPunch,1000);
+(function(){
+  /* 起動時：設定済みの共有データベースへ自動接続する。
+     端末側で別の接続先が保存されていればそちらを優先する。 */
+  var url=EMBEDDED_SB_URL,key=EMBEDDED_SB_KEY;
+  try{var saved=JSON.parse(localStorage.getItem("kintai_sb")||"null");
+    if(saved&&saved.url&&saved.key){url=saved.url;key=saved.key}
+  }catch(e){}
+  $("sbUrl").value=url;$("sbKey").value=key;
+  connectSupabase(url,key,true).then(function(ok){
+    if(!ok){
+      $("connLabel").textContent="共有データベースに接続できませんでした — データベース側の設定（SQLの実行）が未完了か、通信環境の問題の可能性があります（この端末内モードで動作中）";
+      $("sbErr").textContent="自動接続に失敗しました。Supabase側で上のSQLが実行済みかを確認してください。実行済みの場合は、通信環境を確認してページを再読み込みするか、「接続する」を押してください。";
+    }
+  });
+})();
+</script>
+</body>
+</html>
