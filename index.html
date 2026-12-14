@@ -8,7 +8,7 @@
 <title>勤怠管理アプリ（公開サーバー版）</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <style>
 :root{
   color-scheme:light dark;
@@ -50,6 +50,9 @@ textarea{min-height:44px}
 label{font-size:14px;font-weight:700;display:block}
 input[type="text"],input[type="password"],input[type="time"],input[type="number"],input[type="url"],select,textarea{width:100%;margin-top:6px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);padding:10px 12px;font-weight:400}
 textarea{resize:vertical}
+input[type="file"]{width:100%;margin-top:6px;border:1.5px dashed var(--border);border-radius:10px;background:var(--bg);color:var(--text);padding:10px 12px;font-weight:400}
+.warnbox{background:#fdf3e0;border:1px solid #e8cf9a;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:700;margin-top:8px}
+@media (prefers-color-scheme:dark){.warnbox{background:#3a2f14;border-color:#6b5620}}
 .btn{border:0;border-radius:999px;padding:10px 20px;font-weight:700;cursor:pointer;min-height:44px}
 .btn-accent{background:var(--accent);color:var(--accent-text)}
 .btn-outline{border:1.5px solid var(--border);background:var(--surface);color:var(--text)}
@@ -105,17 +108,18 @@ a{color:var(--accent);font-weight:700}
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
       <strong style="font-size:18px" id="selName">—</strong><span id="selBadge"></span>
     </div>
-    <p class="mono small" id="selSummary" style="margin:6px 0 0"></p>
 
     <div id="formOff">
       <div style="margin-top:14px"><label>勤務場所<input type="text" id="inLoc" placeholder="例：本社、在宅、客先"></label></div>
       <div style="margin-top:12px"><label>出勤時日報（本日の業務予定）<textarea id="inStart" rows="3" placeholder="例：午前は定例会議、午後は資料作成"></textarea></label></div>
-      <p class="small">入力してから「出勤」を押すと、日報と勤務場所も一緒に登録されます（空欄でも打刻できます）。</p>
+      <div style="margin-top:12px"><label>出勤時日報にExcelファイルを添付（任意）<input type="file" id="inStartFile" accept=".xlsx,.xls,.xlsm,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12"></label></div>
+      <p class="small">入力してから「出勤」を押すと、日報・勤務場所・添付ファイルも一緒に登録されます（空欄でも打刻できます）。添付できるのはExcelファイル（.xlsx/.xls/.xlsm、10MBまで）です。</p>
     </div>
     <div id="formWorking" style="display:none">
       <div class="notice" id="savedInfo" style="margin-top:14px"></div>
       <div style="margin-top:12px"><label>退勤時日報（本日の業務内容）<textarea id="inEnd" rows="3" placeholder="例：資料作成が完了。明日はレビュー対応"></textarea></label></div>
-      <p class="small">入力してから「退勤」を押すと、日報も一緒に登録されます（空欄でも打刻できます）。</p>
+      <div style="margin-top:12px"><label>退勤時日報にExcelファイルを添付（任意）<input type="file" id="inEndFile" accept=".xlsx,.xls,.xlsm,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12"></label></div>
+      <p class="small">入力してから「退勤」を押すと、日報と添付ファイルも一緒に登録されます（空欄でも打刻できます）。添付できるのはExcelファイル（.xlsx/.xls/.xlsm、10MBまで）です。</p>
     </div>
 
     <div class="stamp-row">
@@ -177,7 +181,7 @@ a{color:var(--accent);font-weight:700}
 
   <div class="card" style="margin-top:16px">
     <h2 style="margin-top:0">テーブル作成用SQL</h2>
-    <p class="small">Supabaseの「SQL Editor」に下のSQLを貼り付けて「Run」を1回押してください（テーブル作成・読み書き用の関数の用意・月次レポートのパスワード設定まで含まれていて、何度実行してもエラーにならない形になっています）。SQLの中の【パスワード】の部分は、お使いの月次レポート用パスワードに書き換えてから実行してください。テーブルへの直接アクセスは閉じられていて、月次レポートのデータはパスワード照合を通ったときだけデータベース側から返されます。このページにはパスワードもハッシュも保存されません。</p>
+    <p class="small">Supabaseの「SQL Editor」に下のSQLを貼り付けて「Run」を1回押してください（テーブル作成・読み書き用の関数の用意・月次レポートのパスワード設定・日報へのExcel添付用ストレージの作成まで含まれていて、何度実行してもエラーにならない形になっています）。<strong>日報へのExcel添付を使うには、この更新SQLの実行が必要です。</strong>初めて実行する場合は、SQLの中の【パスワード】の部分をお使いの月次レポート用パスワードに書き換えてから実行してください。すでに設定済みの場合、再実行してもパスワードは変わりません。テーブルへの直接アクセスは閉じられていて、月次レポートのデータはパスワード照合を通ったときだけデータベース側から返されます。このページにはパスワードもハッシュも保存されません。添付ファイルは非公開ストレージに保存され、アプリから発行する期限付きリンクでのみダウンロードできます。</p>
     <p style="font-weight:700;margin-bottom:6px">SQL（コピーして使ってください）</p>
     <pre class="sql" id="sqlText">create table if not exists employees (
   id bigint generated always as identity primary key,
@@ -198,6 +202,10 @@ create table if not exists attendance (
   note text not null default '',
   unique(employee_id, work_date)
 );
+alter table attendance add column if not exists start_file_name text not null default '';
+alter table attendance add column if not exists start_file_path text not null default '';
+alter table attendance add column if not exists end_file_name text not null default '';
+alter table attendance add column if not exists end_file_path text not null default '';
 create extension if not exists pgcrypto;
 create table if not exists app_settings (
   key text primary key,
@@ -213,10 +221,28 @@ drop policy if exists "public access" on attendance;
 revoke all on employees from anon, authenticated;
 revoke all on attendance from anon, authenticated;
 
--- 月次レポートのパスワード（ハッシュのみ保存。【パスワード】を書き換えてから実行）
+-- 日報のExcel添付ファイル用ストレージ（非公開バケット。ダウンロードは期限付き署名URL経由のみ。
+-- 匿名ユーザーによるファイル削除は許可しない）
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('report-files', 'report-files', false, 10485760)
+on conflict (id) do update set public = false, file_size_limit = 10485760;
+drop policy if exists "report files upload" on storage.objects;
+create policy "report files upload" on storage.objects
+  for insert to anon, authenticated
+  with check (bucket_id = 'report-files');
+drop policy if exists "report files download" on storage.objects;
+create policy "report files download" on storage.objects
+  for select to anon, authenticated
+  using (bucket_id = 'report-files');
+drop policy if exists "report files delete" on storage.objects;
+
+-- 月次レポートのパスワード（ハッシュのみ保存。初めて実行するときだけ【パスワード】を書き換える。
+-- すでに設定済みの場合、再実行してもパスワードは変わらない）
 insert into app_settings (key, value)
 values ('report_pw_hash', encode(digest('【パスワード】', 'sha256'), 'hex'))
-on conflict (key) do update set value = excluded.value;
+on conflict (key) do nothing;
+-- パスワードを変更する場合のみ、次の行の先頭の「--」を消し、【新しいパスワード】を書き換えて実行する
+-- update app_settings set value = encode(digest('【新しいパスワード】', 'sha256'), 'hex') where key = 'report_pw_hash';
 
 create or replace function list_employees()
 returns table(id bigint, name text, department text)
@@ -240,24 +266,29 @@ returns void
 language sql security definer set search_path = public
 as $$ delete from employees where id = p_id $$;
 
+drop function if exists get_today(text);
 create or replace function get_today(p_work_date text)
-returns table(id bigint, employee_id bigint, work_date text, clock_in_at bigint, clock_out_at bigint, break_start_at bigint, break_minutes int, start_report text, end_report text, work_location text, note text)
+returns table(id bigint, employee_id bigint, work_date text, clock_in_at bigint, clock_out_at bigint, break_start_at bigint, break_minutes int, start_report text, end_report text, work_location text, note text, start_file_name text, start_file_path text, end_file_name text, end_file_path text)
 language sql security definer set search_path = public
-as $$ select id, employee_id, work_date, clock_in_at, clock_out_at, break_start_at, break_minutes, start_report, end_report, work_location, note
+as $$ select id, employee_id, work_date, clock_in_at, clock_out_at, break_start_at, break_minutes, start_report, end_report, work_location, note, start_file_name, start_file_path, end_file_name, end_file_path
       from attendance where work_date = p_work_date order by id $$;
 
-create or replace function save_attendance(p_employee_id bigint, p_work_date text, p_clock_in_at bigint, p_clock_out_at bigint, p_break_start_at bigint, p_break_minutes int, p_start_report text, p_end_report text, p_work_location text, p_note text)
-returns table(id bigint, employee_id bigint, work_date text, clock_in_at bigint, clock_out_at bigint, break_start_at bigint, break_minutes int, start_report text, end_report text, work_location text, note text)
+drop function if exists save_attendance(bigint, text, bigint, bigint, bigint, int, text, text, text, text);
+drop function if exists save_attendance(bigint, text, bigint, bigint, bigint, int, text, text, text, text, text, text, text, text);
+create or replace function save_attendance(p_employee_id bigint, p_work_date text, p_clock_in_at bigint, p_clock_out_at bigint, p_break_start_at bigint, p_break_minutes int, p_start_report text, p_end_report text, p_work_location text, p_note text, p_start_file_name text, p_start_file_path text, p_end_file_name text, p_end_file_path text)
+returns table(id bigint, employee_id bigint, work_date text, clock_in_at bigint, clock_out_at bigint, break_start_at bigint, break_minutes int, start_report text, end_report text, work_location text, note text, start_file_name text, start_file_path text, end_file_name text, end_file_path text)
 language sql security definer set search_path = public
 as $$
-  insert into attendance(employee_id, work_date, clock_in_at, clock_out_at, break_start_at, break_minutes, start_report, end_report, work_location, note)
-  values (p_employee_id, p_work_date, p_clock_in_at, p_clock_out_at, p_break_start_at, coalesce(p_break_minutes, 0), coalesce(p_start_report, ''), coalesce(p_end_report, ''), coalesce(p_work_location, ''), coalesce(p_note, ''))
+  insert into attendance(employee_id, work_date, clock_in_at, clock_out_at, break_start_at, break_minutes, start_report, end_report, work_location, note, start_file_name, start_file_path, end_file_name, end_file_path)
+  values (p_employee_id, p_work_date, p_clock_in_at, p_clock_out_at, p_break_start_at, coalesce(p_break_minutes, 0), coalesce(p_start_report, ''), coalesce(p_end_report, ''), coalesce(p_work_location, ''), coalesce(p_note, ''), coalesce(p_start_file_name, ''), coalesce(p_start_file_path, ''), coalesce(p_end_file_name, ''), coalesce(p_end_file_path, ''))
   on conflict (employee_id, work_date) do update set
     clock_in_at = excluded.clock_in_at, clock_out_at = excluded.clock_out_at,
     break_start_at = excluded.break_start_at, break_minutes = excluded.break_minutes,
     start_report = excluded.start_report, end_report = excluded.end_report,
-    work_location = excluded.work_location, note = excluded.note
-  returning id, employee_id, work_date, clock_in_at, clock_out_at, break_start_at, break_minutes, start_report, end_report, work_location, note
+    work_location = excluded.work_location, note = excluded.note,
+    start_file_name = excluded.start_file_name, start_file_path = excluded.start_file_path,
+    end_file_name = excluded.end_file_name, end_file_path = excluded.end_file_path
+  returning id, employee_id, work_date, clock_in_at, clock_out_at, break_start_at, break_minutes, start_report, end_report, work_location, note, start_file_name, start_file_path, end_file_name, end_file_path
 $$;
 
 create or replace function check_report_password(pw text)
@@ -269,23 +300,27 @@ as $$ select exists (
           and value = encode(digest(pw, 'sha256'), 'hex')
       ) $$;
 
+drop function if exists get_month_report(text, text);
 create or replace function get_month_report(p_pw text, p_month text)
-returns table(id bigint, employee_id bigint, work_date text, clock_in_at bigint, clock_out_at bigint, break_start_at bigint, break_minutes int, start_report text, end_report text, work_location text, note text)
+returns table(id bigint, employee_id bigint, work_date text, clock_in_at bigint, clock_out_at bigint, break_start_at bigint, break_minutes int, start_report text, end_report text, work_location text, note text, start_file_name text, start_file_path text, end_file_name text, end_file_path text)
 language sql security definer set search_path = public, extensions
-as $$ select id, employee_id, work_date, clock_in_at, clock_out_at, break_start_at, break_minutes, start_report, end_report, work_location, note
+as $$ select id, employee_id, work_date, clock_in_at, clock_out_at, break_start_at, break_minutes, start_report, end_report, work_location, note, start_file_name, start_file_path, end_file_name, end_file_path
       from attendance
       where check_report_password(p_pw) and work_date like p_month || '%'
       order by id $$;
 
+drop function if exists get_all_records(text);
 create or replace function get_all_records(p_pw text)
-returns table(id bigint, employee_id bigint, work_date text, clock_in_at bigint, clock_out_at bigint, break_start_at bigint, break_minutes int, start_report text, end_report text, work_location text, note text)
+returns table(id bigint, employee_id bigint, work_date text, clock_in_at bigint, clock_out_at bigint, break_start_at bigint, break_minutes int, start_report text, end_report text, work_location text, note text, start_file_name text, start_file_path text, end_file_name text, end_file_path text)
 language sql security definer set search_path = public, extensions
-as $$ select id, employee_id, work_date, clock_in_at, clock_out_at, break_start_at, break_minutes, start_report, end_report, work_location, note
+as $$ select id, employee_id, work_date, clock_in_at, clock_out_at, break_start_at, break_minutes, start_report, end_report, work_location, note, start_file_name, start_file_path, end_file_name, end_file_path
       from attendance
       where check_report_password(p_pw)
       order by id $$;
 
-create or replace function update_record(p_pw text, p_id bigint, p_clock_in_at bigint, p_clock_out_at bigint, p_break_start_at bigint, p_break_minutes int, p_start_report text, p_end_report text, p_work_location text, p_note text)
+drop function if exists update_record(text, bigint, bigint, bigint, bigint, int, text, text, text, text);
+drop function if exists update_record(text, bigint, bigint, bigint, bigint, int, text, text, text, text, text, text, text, text);
+create or replace function update_record(p_pw text, p_id bigint, p_clock_in_at bigint, p_clock_out_at bigint, p_break_start_at bigint, p_break_minutes int, p_start_report text, p_end_report text, p_work_location text, p_note text, p_start_file_name text, p_start_file_path text, p_end_file_name text, p_end_file_path text)
 returns boolean
 language plpgsql security definer set search_path = public, extensions
 as $$
@@ -295,7 +330,9 @@ begin
     clock_in_at = p_clock_in_at, clock_out_at = p_clock_out_at,
     break_start_at = p_break_start_at, break_minutes = coalesce(p_break_minutes, 0),
     start_report = coalesce(p_start_report, ''), end_report = coalesce(p_end_report, ''),
-    work_location = coalesce(p_work_location, ''), note = coalesce(p_note, '')
+    work_location = coalesce(p_work_location, ''), note = coalesce(p_note, ''),
+    start_file_name = coalesce(p_start_file_name, ''), start_file_path = coalesce(p_start_file_path, ''),
+    end_file_name = coalesce(p_end_file_name, ''), end_file_path = coalesce(p_end_file_path, '')
   where id = p_id;
   return found;
 end $$;
@@ -315,11 +352,11 @@ grant execute on function add_employee(text, text) to anon, authenticated;
 grant execute on function update_employee(bigint, text, text) to anon, authenticated;
 grant execute on function delete_employee(bigint) to anon, authenticated;
 grant execute on function get_today(text) to anon, authenticated;
-grant execute on function save_attendance(bigint, text, bigint, bigint, bigint, int, text, text, text, text) to anon, authenticated;
+grant execute on function save_attendance(bigint, text, bigint, bigint, bigint, int, text, text, text, text, text, text, text, text) to anon, authenticated;
 grant execute on function check_report_password(text) to anon, authenticated;
 grant execute on function get_month_report(text, text) to anon, authenticated;
 grant execute on function get_all_records(text) to anon, authenticated;
-grant execute on function update_record(text, bigint, bigint, bigint, bigint, int, text, text, text, text) to anon, authenticated;
+grant execute on function update_record(text, bigint, bigint, bigint, bigint, int, text, text, text, text, text, text, text, text) to anon, authenticated;
 grant execute on function delete_record(text, bigint) to anon, authenticated;</pre>
     <button class="btn btn-outline" id="copySql">SQLをコピー</button>
     <span class="small" id="copyMsg"></span>
@@ -353,7 +390,9 @@ grant execute on function delete_record(text, bigint) to anon, authenticated;</p
     <h2 style="margin-top:0">前アプリからの変更点</h2>
     <ul style="margin:8px 0;padding-left:20px">
       <li>名簿15名はそのまま引き継いでいます（前アプリの打刻履歴はサーバーが別ため引き継げません）。</li>
-      <li>打刻・勤務場所・出勤時／退勤時日報・休憩・本日の状況・月次集計・CSV出力・記録の修正／削除・従業員の追加／編集／削除は前アプリと同じです。</li>
+      <li>打刻画面と「本日の勤務状況」では各個人の勤務時間（出勤・退勤時刻や実働時間）を表示せず、「勤務中」「休憩中」などの状態のみを表示します。出勤・退勤時刻、休憩、実働時間は月次レポート（パスワード必須）に表示されます。</li>
+      <li>出勤時日報・退勤時日報にExcelファイル（.xlsx/.xls/.xlsm、10MBまで）を添付できます。添付ファイルは「本日の勤務状況」と月次レポートからダウンロードでき、月次レポートの「修正」から差し替え・削除もできます。添付を使うには、上の更新SQLをSupabaseで1回実行してください。差し替え・削除した旧ファイルはストレージに残るため、容量が気になる場合はSupabaseの管理画面（Storage）から削除してください。</li>
+      <li>打刻・勤務場所・休憩・月次集計・CSV出力・記録の修正／削除・従業員の追加／編集／削除は従来どおりです。</li>
       <li>月次レポートのパスワードは、上のSQLを実行するときに設定したものを使います。照合はデータベース側で行われ、レポートのデータは照合が通るまでこのページに読み込まれません。</li>
     </ul>
   </div>
@@ -414,7 +453,7 @@ function setConn(on,msg){
   $("connLabel").textContent=msg;
   $("connStatus").textContent="現在："+msg;
 }
-function mapRow(r){return{id:r.id,employeeId:r.employee_id,workDate:r.work_date,clockInAt:r.clock_in_at,clockOutAt:r.clock_out_at,breakStartAt:r.break_start_at,breakMinutes:r.break_minutes||0,startReport:r.start_report||"",endReport:r.end_report||"",workLocation:r.work_location||"",note:r.note||""}}
+function mapRow(r){return{id:r.id,employeeId:r.employee_id,workDate:r.work_date,clockInAt:r.clock_in_at,clockOutAt:r.clock_out_at,breakStartAt:r.break_start_at,breakMinutes:r.break_minutes||0,startReport:r.start_report||"",endReport:r.end_report||"",workLocation:r.work_location||"",note:r.note||"",startFileName:r.start_file_name||"",startFilePath:r.start_file_path||"",endFileName:r.end_file_name||"",endFilePath:r.end_file_path||""}}
 /* 接続時はテーブルへ直接アクセスせず、Supabase側の関数（RPC）経由でのみ読み書きする。
    起動時に読み込むのは従業員名簿と「本日分」だけ。月次レポートのデータは
    パスワード照合を通った後、その月分だけを関数経由で取得する。 */
@@ -430,11 +469,19 @@ async function sbPull(){
   state.nextRecId=Math.max.apply(null,state.records.map(function(x){return x.id}).concat([0]))+1;
 }
 async function sbPushRecord(rec){
-  if(!state.sb)return;
+  /* 戻り値："new"=添付情報込みで保存 / "old"=旧形式で保存（更新SQL未実行、添付情報は保存されない）
+     / "fail"=保存失敗 / "local"=未接続 */
+  if(!state.sb)return "local";
+  var base={p_employee_id:rec.employeeId,p_work_date:rec.workDate,p_clock_in_at:rec.clockInAt,p_clock_out_at:rec.clockOutAt,p_break_start_at:rec.breakStartAt,p_break_minutes:rec.breakMinutes,p_start_report:rec.startReport,p_end_report:rec.endReport,p_work_location:rec.workLocation,p_note:rec.note};
   try{
-    var res=await state.sb.rpc("save_attendance",{p_employee_id:rec.employeeId,p_work_date:rec.workDate,p_clock_in_at:rec.clockInAt,p_clock_out_at:rec.clockOutAt,p_break_start_at:rec.breakStartAt,p_break_minutes:rec.breakMinutes,p_start_report:rec.startReport,p_end_report:rec.endReport,p_work_location:rec.workLocation,p_note:rec.note});
-    if(!res.error&&res.data&&res.data[0])rec.id=res.data[0].id;
-  }catch(err){console.warn(err)}
+    var args=Object.assign({},base,{p_start_file_name:rec.startFileName||"",p_start_file_path:rec.startFilePath||"",p_end_file_name:rec.endFileName||"",p_end_file_path:rec.endFilePath||""});
+    var res=await state.sb.rpc("save_attendance",args);
+    if(!res.error){if(res.data&&res.data[0])rec.id=res.data[0].id;return "new"}
+    var res2=await state.sb.rpc("save_attendance",base);
+    if(!res2.error){if(res2.data&&res2.data[0])rec.id=res2.data[0].id;return "old"}
+    console.warn(res.error,res2.error);
+    return "fail";
+  }catch(err){console.warn(err);return "fail"}
 }
 async function sbSeedIfEmpty(){
   if(!state.sb)return;
@@ -475,38 +522,133 @@ async function connectSupabase(url,key,silent){
 function getOrCreate(empId,date){
   var r=recordOf(empId,date);
   if(r)return r;
-  r={id:state.nextRecId++,employeeId:empId,workDate:date,clockInAt:null,clockOutAt:null,breakStartAt:null,breakMinutes:0,startReport:"",endReport:"",workLocation:"",note:""};
+  r={id:state.nextRecId++,employeeId:empId,workDate:date,clockInAt:null,clockOutAt:null,breakStartAt:null,breakMinutes:0,startReport:"",endReport:"",workLocation:"",note:"",startFileName:"",startFilePath:"",endFileName:"",endFilePath:""};
   state.records.push(r);return r;
 }
+/* ===== 日報へのExcel添付 ===== */
+var EXCEL_ACCEPT=".xlsx,.xls,.xlsm,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12";
+var MAX_FILE_BYTES=10*1024*1024;
+function validateExcel(file){
+  var ext=(file.name.split(".").pop()||"").toLowerCase();
+  if(["xlsx","xls","xlsm"].indexOf(ext)<0)throw new Error("添付できるのはExcelファイル（.xlsx/.xls/.xlsm）だけです。「"+file.name+"」は添付できません。ファイルの選択を取り消すか、Excelファイルを選んでください。");
+  if(file.size>MAX_FILE_BYTES)throw new Error("添付ファイルは10MBまでです。「"+file.name+"」は大きすぎます。");
+  if(file.size===0)throw new Error("添付ファイル「"+file.name+"」が空です。");
+}
+async function uploadReportFile(file,date,empId,kind){
+  var ext=(file.name.split(".").pop()||"").toLowerCase();
+  var path=date+"/"+empId+"/"+kind+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,10)+"."+ext;
+  var mime=file.type||({xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",xls:"application/vnd.ms-excel",xlsm:"application/vnd.ms-excel.sheet.macroEnabled.12"}[ext]||"application/octet-stream");
+  var res=await state.sb.storage.from("report-files").upload(path,file,{contentType:mime,upsert:false});
+  if(res.error)throw res.error;
+  return{name:file.name,path:path};
+}
+function deleteReportFile(path){
+  /* 匿名ユーザーによるファイル削除は許可していないため、実ファイルは削除しない。
+     差し替え・削除時は記録側の紐付けだけを消し、旧ファイルはストレージに残る
+     （容量が気になる場合はSupabaseの管理画面から削除する）。 */
+}
+function fileLinkHtml(label,name,path){
+  if(!name)return"";
+  var inner=path?'<button type="button" data-dl-path="'+esc(path)+'" data-dl-name="'+esc(name)+'" style="background:none;border:0;padding:0;color:var(--accent);font-weight:700;text-decoration:underline;cursor:pointer;font-size:12px;min-height:24px;text-align:left;word-break:break-all">'+esc(name)+"</button>":esc(name);
+  return '<p style="font-size:12px;margin:2px 0 0;word-break:break-all"><strong>'+label+"添付：</strong>"+inner+"</p>";
+}
+async function downloadReportFile(path,name,btn){
+  var orig=btn?btn.textContent:"";
+  try{
+    if(!state.sb)throw new Error("未接続");
+    if(btn)btn.textContent="取得中…";
+    var res=await state.sb.storage.from("report-files").createSignedUrl(path,300);
+    if(res.error||!res.data||!res.data.signedUrl)throw res.error||new Error("リンクを発行できませんでした");
+    var resp=await fetch(res.data.signedUrl);
+    if(!resp.ok)throw new Error("ダウンロードできませんでした");
+    var blob=await resp.blob();
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement("a");a.href=url;a.download=name||"添付ファイル.xlsx";
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url)},5000);
+    if(btn)btn.textContent=orig;
+  }catch(e){
+    if(btn){btn.textContent="ダウンロードできませんでした";setTimeout(function(){btn.textContent=orig},3000)}
+  }
+}
+document.addEventListener("click",function(ev){
+  var btn=ev.target.closest?ev.target.closest("[data-dl-path]"):null;
+  if(btn)downloadReportFile(btn.getAttribute("data-dl-path"),btn.getAttribute("data-dl-name"),btn);
+});
+
+var punchBusy=false;
 async function punch(kind){
+  if(punchBusy)return;
+  punchBusy=true;
   $("punchErr").textContent="";
   var empId=state.selectedId, date=todayStr(), now=Date.now();
   var rec=getOrCreate(empId,date);
   try{
+    if(kind==="clockIn"&&rec.clockInAt!=null&&rec.clockOutAt==null)throw new Error("すでに出勤済みです");
+    if(kind==="clockOut"&&(rec.clockInAt==null||rec.clockOutAt!=null))throw new Error("出勤打刻がありません");
+    if(kind==="breakStart"){
+      if(rec.clockInAt==null||rec.clockOutAt!=null)throw new Error("勤務中ではありません");
+      if(rec.breakStartAt!=null)throw new Error("すでに休憩中です");
+    }
+    if(kind==="breakEnd"&&rec.breakStartAt==null)throw new Error("休憩中ではありません");
+    var fileInput=kind==="clockIn"?$("inStartFile"):kind==="clockOut"?$("inEndFile"):null;
+    var file=fileInput&&fileInput.files[0]?fileInput.files[0]:null;
+    if(file)validateExcel(file);
+    var uploaded=null, attachOkName="", attachWarn="";
+    if(file){
+      if(!state.sb){
+        attachWarn="共有データベースに接続できていないため、添付ファイルは保存できませんでした。打刻自体はこの端末に記録されています。接続後に月次レポートの「修正」から添付し直してください。";
+      }else{
+        try{
+          uploaded=await uploadReportFile(file,date,empId,kind==="clockIn"?"start":"end");
+          attachOkName=file.name;
+        }catch(e){
+          attachWarn="添付ファイルは保存できませんでした（"+(e.message||e)+"）。「共有設定」タブの更新SQLを実行済みか確認してください。打刻自体は記録されています。";
+        }
+      }
+    }
+    var oldPaths=[];
     if(kind==="clockIn"){
-      if(rec.clockInAt!=null&&rec.clockOutAt==null)throw new Error("すでに出勤済みです");
+      if(rec.startFilePath)oldPaths.push(rec.startFilePath);
+      if(rec.endFilePath)oldPaths.push(rec.endFilePath);
       rec.clockInAt=now;rec.clockOutAt=null;rec.breakStartAt=null;rec.breakMinutes=0;
       rec.workLocation=$("inLoc").value.trim();rec.startReport=$("inStart").value.trim();rec.endReport="";
+      rec.startFileName=uploaded?uploaded.name:"";rec.startFilePath=uploaded?uploaded.path:"";
+      rec.endFileName="";rec.endFilePath="";
     }else if(kind==="clockOut"){
-      if(rec.clockInAt==null||rec.clockOutAt!=null)throw new Error("出勤打刻がありません");
       rec.endReport=$("inEnd").value.trim();
+      if(uploaded){
+        if(rec.endFilePath)oldPaths.push(rec.endFilePath);
+        rec.endFileName=uploaded.name;rec.endFilePath=uploaded.path;
+      }
       if(rec.breakStartAt!=null){rec.breakMinutes+=Math.max(0,Math.round((now-rec.breakStartAt)/60000));rec.breakStartAt=null}
       rec.clockOutAt=now;
     }else if(kind==="breakStart"){
-      if(rec.clockInAt==null||rec.clockOutAt!=null)throw new Error("勤務中ではありません");
-      if(rec.breakStartAt!=null)throw new Error("すでに休憩中です");
-      rec.breakStartAt=now;kind="breakStart";
+      rec.breakStartAt=now;
     }else if(kind==="breakEnd"){
-      if(rec.breakStartAt==null)throw new Error("休憩中ではありません");
       rec.breakMinutes+=Math.max(0,Math.round((now-rec.breakStartAt)/60000));rec.breakStartAt=null;
     }
-    await sbPushRecord(rec);
+    var pushed=await sbPushRecord(rec);
+    if(pushed==="new"||pushed==="old")oldPaths.forEach(deleteReportFile);
+    if(uploaded&&pushed==="old"){
+      attachOkName="";
+      attachWarn="添付ファイル自体はアップロードできましたが、記録への紐付けを保存できませんでした。「共有設定」タブの更新SQLを実行してから、月次レポートの「修正」で添付し直してください。";
+    }else if(pushed==="fail"){
+      attachOkName="";
+      attachWarn="共有データベースに保存できませんでした。通信環境を確認してください（この端末の表示にだけ記録されています）。";
+    }
     var emp=state.employees.find(function(e){return e.id===empId});
     var labels={clockIn:"出勤",clockOut:"退勤",breakStart:"休憩開始",breakEnd:"休憩終了"};
-    $("punchMsg").innerHTML='<div class="success">'+esc(emp?emp.name:"")+"さんの「"+labels[kind]+"」を "+fmtTime(now)+" に記録しました"+(state.sb?"（共有データベースに保存済み）":"")+"</div>";
-    if(kind==="clockIn")$("inEnd").value="";
-    renderPunch();
+    var msg='<div class="success">'+esc(emp?emp.name:"")+"さんの「"+labels[kind]+"」を記録しました"
+      +(attachOkName?"。添付ファイル「"+esc(attachOkName)+"」も保存しました":"")
+      +((pushed==="new"||pushed==="old")?"（共有データベースに保存済み）":"")+"</div>";
+    if(attachWarn)msg+='<div class="warnbox">'+esc(attachWarn)+"</div>";
+    $("punchMsg").innerHTML=msg;
+    if(kind==="clockIn"){$("inEnd").value="";$("inStartFile").value="";$("inEndFile").value=""}
+    if(kind==="clockOut")$("inEndFile").value="";
   }catch(err){$("punchErr").textContent=err.message}
+  punchBusy=false;
+  renderPunch();
 }
 
 /* ===== 描画：打刻 ===== */
@@ -528,7 +670,6 @@ function renderPunch(){
   var rec=recordOf(sel.id,date), st=statusOf(rec);
   $("selName").textContent=sel.name+" さん";
   $("selBadge").innerHTML='<span class="badge '+st+'">'+STATUS_LABEL[st]+"</span>";
-  $("selSummary").textContent=rec&&rec.clockInAt!=null?("出勤 "+fmtTime(rec.clockInAt)+(rec.clockOutAt!=null?" ・ 退勤 "+fmtTime(rec.clockOutAt):"")+" ・ 休憩 "+fmtDur(liveBreak(rec,nowMs))+" ・ 実働 "+fmtDur(workMinutes(rec,nowMs)||0)):"";
   var off=(st==="off"||st==="done");
   $("formOff").style.display=off?"block":"none";
   $("formWorking").style.display=off?"none":"block";
@@ -536,6 +677,7 @@ function renderPunch(){
     var info="";
     if(rec&&rec.workLocation)info+="<p style='margin:0'><strong>勤務場所：</strong>"+esc(rec.workLocation)+"</p>";
     if(rec&&rec.startReport)info+="<p style='margin:4px 0 0;white-space:pre-wrap'><strong>出勤時日報：</strong>"+esc(rec.startReport)+"</p>";
+    if(rec)info+=fileLinkHtml("出勤時日報",rec.startFileName,rec.startFilePath);
     $("savedInfo").innerHTML=info;$("savedInfo").style.display=info?"block":"none";
   }
   $("btnIn").textContent=st==="done"?"再出勤":"出勤";
@@ -547,13 +689,15 @@ function renderPunch(){
   bb.onclick=function(){punch(st==="break"?"breakEnd":"breakStart")};
   /* 本日の状況 */
   $("todayList").innerHTML=state.employees.map(function(e){
-    var r=recordOf(e.id,date), s=statusOf(r), wm=r?workMinutes(r,nowMs):null;
-    var detail=r&&r.clockInAt!=null?(fmtTime(r.clockInAt)+" 〜 "+fmtTime(r.clockOutAt)+(wm!=null?" ・ 実働 "+fmtDur(wm):"")):"本日はまだ打刻がありません";
+    var r=recordOf(e.id,date), s=statusOf(r);
+    var detail=(!r||r.clockInAt==null)?"本日はまだ打刻がありません":"";
     var extra="";
     if(r&&r.workLocation)extra+='<p class="small" style="margin:2px 0 0">勤務場所：'+esc(r.workLocation)+"</p>";
     if(r&&r.startReport)extra+='<p style="font-size:12px;margin:2px 0 0;white-space:pre-wrap"><strong>出勤時日報：</strong>'+esc(r.startReport)+"</p>";
     if(r&&r.endReport)extra+='<p style="font-size:12px;margin:2px 0 0;white-space:pre-wrap"><strong>退勤時日報：</strong>'+esc(r.endReport)+"</p>";
-    return '<li><div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><strong style="font-size:14px">'+esc(e.name)+'</strong>'+(e.department?' <span class="small">'+esc(e.department)+"</span>":"")+'<p class="mono small" style="margin:2px 0 0">'+detail+"</p>"+extra+'</div><span class="badge '+s+'">'+STATUS_LABEL[s]+"</span></div></li>";
+    if(r)extra+=fileLinkHtml("出勤時日報",r.startFileName,r.startFilePath);
+    if(r)extra+=fileLinkHtml("退勤時日報",r.endFileName,r.endFilePath);
+    return '<li><div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><strong style="font-size:14px">'+esc(e.name)+'</strong>'+(e.department?' <span class="small">'+esc(e.department)+"</span>":"")+(detail?'<p class="small" style="margin:2px 0 0">'+detail+"</p>":"")+extra+'</div><span class="badge '+s+'">'+STATUS_LABEL[s]+"</span></div></li>";
   }).join("");
 }
 var draftEmpId=null;
@@ -562,6 +706,7 @@ function syncDrafts(){
   $("inLoc").value=rec?rec.workLocation:"";
   $("inStart").value=rec?rec.startReport:"";
   $("inEnd").value=rec?rec.endReport:"";
+  $("inStartFile").value="";$("inEndFile").value="";
   draftEmpId=state.selectedId;
 }
 
@@ -599,6 +744,8 @@ function renderMonth(){
       if(r.workLocation)extra+='<p style="font-size:12px;margin:2px 0 0">勤務場所：'+esc(r.workLocation)+"</p>";
       if(r.startReport)extra+='<p style="font-size:12px;margin:2px 0 0;white-space:pre-wrap"><strong>出勤時日報：</strong>'+esc(r.startReport)+"</p>";
       if(r.endReport)extra+='<p style="font-size:12px;margin:2px 0 0;white-space:pre-wrap"><strong>退勤時日報：</strong>'+esc(r.endReport)+"</p>";
+      extra+=fileLinkHtml("出勤時日報",r.startFileName,r.startFilePath);
+      extra+=fileLinkHtml("退勤時日報",r.endFileName,r.endFilePath);
       if(r.note)extra+='<p style="font-size:12px;margin:2px 0 0">備考：'+esc(r.note)+"</p>";
       return '<li><div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:14px">'+esc(emp?emp.name:"")+'</strong><button class="btn btn-outline" style="min-height:36px;padding:4px 14px;font-size:12px" data-edit="'+r.id+'">修正</button></div><p class="mono small" style="margin:2px 0 0">'+fmtTime(r.clockInAt)+" 〜 "+fmtTime(r.clockOutAt)+" ・ 休憩 "+fmtDur(r.breakMinutes)+" ・ 実働 "+(wm!=null?fmtDur(wm):"—（退勤打刻なし）")+"</p>"+extra+"</li>";
     }).join("")+"</ul>";
@@ -610,6 +757,15 @@ function renderMonth(){
 function openEditor(recId){
   var r=state.records.find(function(x){return x.id===recId});if(!r)return;
   var emp=state.employees.find(function(e){return e.id===r.employeeId});
+  var removeStart=false, removeEnd=false;
+  function fileBlock(kind,label,name,path){
+    var cur=name?(path?'<button type="button" data-dl-path="'+esc(path)+'" data-dl-name="'+esc(name)+'" style="background:none;border:0;padding:0;color:var(--accent);font-weight:700;text-decoration:underline;cursor:pointer;font-size:13px;min-height:24px;text-align:left;word-break:break-all">'+esc(name)+"</button>":esc(name)):"なし";
+    return '<div class="notice" style="margin-top:8px"><p style="margin:0;font-size:13px;word-break:break-all"><strong>'+label+"添付：</strong>"+cur+"</p>"
+      +'<label style="margin-top:8px;font-size:13px">'+(name?"別のExcelファイルに差し替える":"Excelファイルを添付する（.xlsx/.xls/.xlsm、10MBまで）")
+      +'<input type="file" id="ed'+kind+'File" accept="'+EXCEL_ACCEPT+'"></label>'
+      +(name?'<div style="margin-top:8px"><button type="button" class="btn btn-outline" style="min-height:36px;padding:4px 14px;font-size:12px" id="ed'+kind+'Remove">添付を削除する</button> <span class="small" id="ed'+kind+'RemoveMsg"></span></div>':"")
+      +"</div>";
+  }
   $("modalRoot").innerHTML=
   '<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-label="勤怠記録の修正">'+
   '<h2 style="margin-top:0">'+esc(emp?emp.name:"")+" さん ・ "+r.workDate+"（"+weekdayJa(r.workDate)+'）</h2>'+
@@ -618,12 +774,24 @@ function openEditor(recId){
   '<label style="margin-top:10px">休憩（分）<input type="number" id="edBreak" value="'+r.breakMinutes+'"></label>'+
   '<label style="margin-top:10px">勤務場所<input type="text" id="edLoc" value="'+esc(r.workLocation)+'"></label>'+
   '<label style="margin-top:10px">出勤時日報<textarea id="edStart" rows="3">'+esc(r.startReport)+'</textarea></label>'+
+  fileBlock("Start","出勤時日報",r.startFileName,r.startFilePath)+
   '<label style="margin-top:10px">退勤時日報<textarea id="edEnd" rows="3">'+esc(r.endReport)+'</textarea></label>'+
+  fileBlock("End","退勤時日報",r.endFileName,r.endFilePath)+
   '<label style="margin-top:10px">備考<input type="text" id="edNote" value="'+esc(r.note)+'" placeholder="例：打刻忘れのため修正"></label>'+
   '<p class="err" id="edErr"></p>'+
   '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-outline" style="flex:1" id="edCancel">キャンセル</button><button class="btn btn-accent" style="flex:1" id="edSave">保存する</button></div>'+
   '<div id="edDelBox"><button id="edDel" style="width:100%;background:none;border:0;color:var(--stamp);font-weight:700;cursor:pointer;margin-top:10px;min-height:40px">この記録を削除</button></div>'+
   "</div></div>";
+  if($("edStartRemove"))$("edStartRemove").onclick=function(){
+    removeStart=!removeStart;
+    $("edStartRemoveMsg").textContent=removeStart?"削除予定（保存で反映されます）":"";
+    $("edStartRemove").textContent=removeStart?"削除を取り消す":"添付を削除する";
+  };
+  if($("edEndRemove"))$("edEndRemove").onclick=function(){
+    removeEnd=!removeEnd;
+    $("edEndRemoveMsg").textContent=removeEnd?"削除予定（保存で反映されます）":"";
+    $("edEndRemove").textContent=removeEnd?"削除を取り消す":"添付を削除する";
+  };
   $("edCancel").onclick=function(){$("modalRoot").innerHTML=""};
   $("edSave").onclick=async function(){
     var ci=$("edIn").value, co=$("edOut").value;
@@ -632,20 +800,53 @@ function openEditor(recId){
     var toMs=function(v){if(!v)return null;var a=v.split(":").map(Number);return base+(a[0]*60+a[1])*60000};
     var nIn=toMs(ci), nOut=toMs(co);
     if(nIn!=null&&nOut!=null&&nOut<nIn){$("edErr").textContent="退勤時刻が出勤時刻より前になっています";return}
-    r.clockInAt=nIn;r.clockOutAt=nOut;r.breakMinutes=Math.max(0,Number($("edBreak").value||0));
-    r.workLocation=$("edLoc").value.trim();r.startReport=$("edStart").value.trim();r.endReport=$("edEnd").value.trim();r.note=$("edNote").value.trim();
-    if(nIn==null||nOut!=null)r.breakStartAt=null;
-    if(state.sb){
-      var res=await state.sb.rpc("update_record",{p_pw:state.reportPw,p_id:r.id,p_clock_in_at:r.clockInAt,p_clock_out_at:r.clockOutAt,p_break_start_at:r.breakStartAt,p_break_minutes:r.breakMinutes,p_start_report:r.startReport,p_end_report:r.endReport,p_work_location:r.workLocation,p_note:r.note});
-      if(res.error||res.data!==true){$("edErr").textContent="保存できませんでした（パスワード照合に失敗したか、接続が切れています）";return}
+    var sFile=$("edStartFile").files[0]||null, eFile=$("edEndFile").files[0]||null;
+    try{if(sFile)validateExcel(sFile);if(eFile)validateExcel(eFile)}
+    catch(e){$("edErr").textContent=e.message;return}
+    if((sFile||eFile)&&!state.sb){$("edErr").textContent="共有データベースに接続できていないため、添付ファイルは保存できません";return}
+    var orig={sfN:r.startFileName||"",sfP:r.startFilePath||"",efN:r.endFileName||"",efP:r.endFilePath||""};
+    var uploadedPaths=[];
+    try{
+      var newStart=null,newEnd=null;
+      if(sFile){newStart=await uploadReportFile(sFile,r.workDate,r.employeeId,"start");uploadedPaths.push(newStart.path)}
+      if(eFile){newEnd=await uploadReportFile(eFile,r.workDate,r.employeeId,"end");uploadedPaths.push(newEnd.path)}
+      r.clockInAt=nIn;r.clockOutAt=nOut;r.breakMinutes=Math.max(0,Number($("edBreak").value||0));
+      r.workLocation=$("edLoc").value.trim();r.startReport=$("edStart").value.trim();r.endReport=$("edEnd").value.trim();r.note=$("edNote").value.trim();
+      if(newStart){r.startFileName=newStart.name;r.startFilePath=newStart.path}
+      else if(removeStart){r.startFileName="";r.startFilePath=""}
+      if(newEnd){r.endFileName=newEnd.name;r.endFilePath=newEnd.path}
+      else if(removeEnd){r.endFileName="";r.endFilePath=""}
+      if(nIn==null||nOut!=null)r.breakStartAt=null;
+      var fileChanged=(r.startFileName!==orig.sfN||r.startFilePath!==orig.sfP||r.endFileName!==orig.efN||r.endFilePath!==orig.efP);
+      if(state.sb){
+        var args={p_pw:state.reportPw,p_id:r.id,p_clock_in_at:r.clockInAt,p_clock_out_at:r.clockOutAt,p_break_start_at:r.breakStartAt,p_break_minutes:r.breakMinutes,p_start_report:r.startReport,p_end_report:r.endReport,p_work_location:r.workLocation,p_note:r.note};
+        var res=await state.sb.rpc("update_record",Object.assign({},args,{p_start_file_name:r.startFileName||"",p_start_file_path:r.startFilePath||"",p_end_file_name:r.endFileName||"",p_end_file_path:r.endFilePath||""}));
+        if(res.error){
+          var res2=await state.sb.rpc("update_record",args);
+          if(res2.error||res2.data!==true)throw new Error("save-failed");
+          if(fileChanged){
+            $("edErr").textContent="記録は保存しましたが、添付情報はまだ保存できていません。「共有設定」タブの更新SQLを実行してから、もう一度保存してください。";
+            renderMonth();renderPunch();return;
+          }
+        }else if(res.data!==true)throw new Error("save-failed");
+      }
+      if(orig.sfP&&orig.sfP!==r.startFilePath)deleteReportFile(orig.sfP);
+      if(orig.efP&&orig.efP!==r.endFilePath)deleteReportFile(orig.efP);
+      $("modalRoot").innerHTML="";renderMonth();renderPunch();
+    }catch(e){
+      uploadedPaths.forEach(deleteReportFile);
+      r.startFileName=orig.sfN;r.startFilePath=orig.sfP;r.endFileName=orig.efN;r.endFilePath=orig.efP;
+      $("edErr").textContent=e.message==="save-failed"
+        ?"保存できませんでした（パスワード照合に失敗したか、接続が切れています）"
+        :"添付ファイルを保存できませんでした（"+(e.message||e)+"）。「共有設定」タブの更新SQLを実行済みか確認してください。";
     }
-    $("modalRoot").innerHTML="";renderMonth();renderPunch();
   };
   $("edDel").onclick=function(){
-    $("edDelBox").innerHTML='<div style="border:1.5px solid var(--stamp);border-radius:12px;padding:12px;margin-top:10px"><p style="font-weight:700;font-size:14px;margin:0">この記録を削除しますか？元に戻せません。</p><div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-outline" style="flex:1" id="edDelNo">やめる</button><button class="btn" style="flex:1;background:var(--stamp);color:#fff" id="edDelYes">削除する</button></div></div>';
+    $("edDelBox").innerHTML='<div style="border:1.5px solid var(--stamp);border-radius:12px;padding:12px;margin-top:10px"><p style="font-weight:700;font-size:14px;margin:0">この記録を削除しますか？添付ファイルも削除され、元に戻せません。</p><div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-outline" style="flex:1" id="edDelNo">やめる</button><button class="btn" style="flex:1;background:var(--stamp);color:#fff" id="edDelYes">削除する</button></div></div>';
     $("edDelNo").onclick=function(){openEditor(recId)};
     $("edDelYes").onclick=async function(){
       if(state.sb){try{await state.sb.rpc("delete_record",{p_pw:state.reportPw,p_id:recId})}catch(e){}}
+      deleteReportFile(r.startFilePath);deleteReportFile(r.endFilePath);
       state.records=state.records.filter(function(x){return x.id!==recId});
       $("modalRoot").innerHTML="";renderMonth();renderPunch();
     };
@@ -656,9 +857,9 @@ function exportCsv(){
   var escCsv=function(v){v=String(v==null?"":v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   var lines=recs.map(function(r){
     var emp=state.employees.find(function(e){return e.id===r.employeeId});
-    return [r.workDate,escCsv(emp?emp.name:""),escCsv(emp?emp.department:""),escCsv(r.workLocation),r.clockInAt!=null?fmtTime(r.clockInAt):"",r.clockOutAt!=null?fmtTime(r.clockOutAt):"",String(r.breakMinutes),String(completedMinutes(r)!=null?completedMinutes(r):""),escCsv(r.startReport),escCsv(r.endReport),escCsv(r.note)].join(",");
+    return [r.workDate,escCsv(emp?emp.name:""),escCsv(emp?emp.department:""),escCsv(r.workLocation),r.clockInAt!=null?fmtTime(r.clockInAt):"",r.clockOutAt!=null?fmtTime(r.clockOutAt):"",String(r.breakMinutes),String(completedMinutes(r)!=null?completedMinutes(r):""),escCsv(r.startReport),escCsv(r.startFileName||""),escCsv(r.endReport),escCsv(r.endFileName||""),escCsv(r.note)].join(",");
   });
-  var csv="﻿"+["日付,従業員,部署,勤務場所,出勤,退勤,休憩(分),実働(分),出勤時日報,退勤時日報,備考"].concat(lines).join("\r\n");
+  var csv="﻿"+["日付,従業員,部署,勤務場所,出勤,退勤,休憩(分),実働(分),出勤時日報,出勤時日報添付ファイル,退勤時日報,退勤時日報添付ファイル,備考"].concat(lines).join("\r\n");
   var url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
   var a=document.createElement("a");a.href=url;a.download="勤怠_"+state.month+".csv";a.click();URL.revokeObjectURL(url);
 }
@@ -688,8 +889,11 @@ function renderEmployees(){
       $("emp-act-"+id).innerHTML='<div style="border:1.5px solid var(--stamp);border-radius:12px;padding:12px;margin-top:10px"><p style="font-weight:700;font-size:14px;margin:0">'+esc(e.name)+"さんを削除しますか？勤怠記録もすべて削除され、元に戻せません。</p><div style='display:flex;gap:8px;margin-top:8px'><button class='btn btn-outline' style='flex:1' id='ed-no-"+id+"'>やめる</button><button class='btn' style='flex:1;background:var(--stamp);color:#fff' id='ed-yes-"+id+"'>削除する</button></div></div>";
       $("ed-no-"+id).onclick=renderEmployees;
       $("ed-yes-"+id).onclick=async function(){
+        var filePaths=[];
+        state.records.forEach(function(r){if(r.employeeId===id){if(r.startFilePath)filePaths.push(r.startFilePath);if(r.endFilePath)filePaths.push(r.endFilePath)}});
         state.employees=state.employees.filter(function(x){return x.id!==id});
         state.records=state.records.filter(function(r){return r.employeeId!==id});
+        filePaths.forEach(deleteReportFile);
         if(state.selectedId===id)state.selectedId=state.employees[0]?state.employees[0].id:1;
         if(state.sb){try{await state.sb.rpc("delete_employee",{p_id:id})}catch(err){}}
         renderAll();
@@ -775,6 +979,7 @@ $("importJson").addEventListener("change",function(){
   rd.onload=function(){
     try{var d=JSON.parse(rd.result);if(!d.employees||!d.records)throw new Error("形式が違います");
       state.employees=d.employees;state.records=d.records;
+      state.records.forEach(function(r){r.startFileName=r.startFileName||"";r.startFilePath=r.startFilePath||"";r.endFileName=r.endFileName||"";r.endFilePath=r.endFilePath||""});
       state.nextEmpId=Math.max.apply(null,state.employees.map(function(x){return x.id}).concat([0]))+1;
       state.nextRecId=Math.max.apply(null,state.records.map(function(x){return x.id}).concat([0]))+1;
       state.selectedId=state.employees[0]?state.employees[0].id:1;
