@@ -181,7 +181,7 @@ a{color:var(--accent);font-weight:700}
 
   <div class="card" style="margin-top:16px">
     <h2 style="margin-top:0">テーブル作成用SQL</h2>
-    <p class="small">Supabaseの「SQL Editor」に下のSQLを貼り付けて「Run」を1回押してください（テーブル作成・読み書き用の関数の用意・月次レポートのパスワード設定・日報へのExcel添付用ストレージの作成まで含まれていて、何度実行してもエラーにならない形になっています）。<strong>日報へのExcel添付を使うには、この更新SQLの実行が必要です。</strong>初めて実行する場合は、SQLの中の【パスワード】の部分をお使いの月次レポート用パスワードに書き換えてから実行してください。すでに設定済みの場合、再実行してもパスワードは変わりません。テーブルへの直接アクセスは閉じられていて、月次レポートのデータはパスワード照合を通ったときだけデータベース側から返されます。このページにはパスワードもハッシュも保存されません。添付ファイルは非公開ストレージに保存され、アプリから発行する期限付きリンクでのみダウンロードできます。</p>
+    <p class="small">Supabaseの「SQL Editor」に下のSQLを貼り付けて「Run」を1回押してください（テーブル作成・読み書き用の関数の用意・月次レポートのパスワード設定・日報へのExcel添付用ストレージの作成まで含まれていて、何度実行してもエラーにならない形になっています）。<strong>日報へのExcel添付を使うには、この更新SQLの実行が必要です。</strong>すでに月次レポートのパスワードを設定済みの方は、<strong>SQLを一切書き換えず、そのまま貼り付けて実行してください</strong>（パスワードは変わりません）。初めて実行する場合のみ、SQL内の <span class="mono">v_password text := '【パスワード】';</span> の【パスワード】の部分だけをお使いの月次レポート用パスワードに書き換えてから実行してください。テーブルへの直接アクセスは閉じられていて、月次レポートのデータはパスワード照合を通ったときだけデータベース側から返されます。このページにはパスワードもハッシュも保存されません。添付ファイルは非公開ストレージに保存され、アプリから発行する期限付きリンクでのみダウンロードできます。</p>
     <p style="font-weight:700;margin-bottom:6px">SQL（コピーして使ってください）</p>
     <pre class="sql" id="sqlText">create table if not exists employees (
   id bigint generated always as identity primary key,
@@ -206,7 +206,6 @@ alter table attendance add column if not exists start_file_name text not null de
 alter table attendance add column if not exists start_file_path text not null default '';
 alter table attendance add column if not exists end_file_name text not null default '';
 alter table attendance add column if not exists end_file_path text not null default '';
-create extension if not exists pgcrypto;
 create table if not exists app_settings (
   key text primary key,
   value text not null
@@ -236,13 +235,22 @@ create policy "report files download" on storage.objects
   using (bucket_id = 'report-files');
 drop policy if exists "report files delete" on storage.objects;
 
--- 月次レポートのパスワード（ハッシュのみ保存。初めて実行するときだけ【パスワード】を書き換える。
--- すでに設定済みの場合、再実行してもパスワードは変わらない）
-insert into app_settings (key, value)
-values ('report_pw_hash', encode(digest('【パスワード】', 'three8818'), 'hex'))
-on conflict (key) do nothing;
--- パスワードを変更する場合のみ、次の行の先頭の「--」を消し、【新しいパスワード】を書き換えて実行する
--- update app_settings set value = encode(digest('【新しいパスワード】', 'sha256'), 'hex') where key = 'report_pw_hash';
+-- 月次レポートのパスワード（ハッシュのみ保存）
+-- ★すでに設定済みの方は、この部分も含めSQLを一切書き換えずそのまま実行する
+--   （下の【パスワード】のままでも、設定済みのパスワードは変わらない）
+-- ★初めて設定する場合のみ、下の v_password の【パスワード】だけを自分のパスワードに書き換える
+do $$
+declare
+  v_password text := '【パスワード】';
+begin
+  if v_password &lt;&gt; '' and v_password &lt;&gt; '【' || 'パスワード' || '】' then
+    insert into app_settings (key, value)
+    values ('report_pw_hash', encode(sha256(v_password::bytea), 'hex'))
+    on conflict (key) do nothing;
+  end if;
+end $$;
+-- パスワードを変更する場合のみ、次の行の先頭の「--」を消し、【新しいパスワード】だけを書き換えて実行する
+update app_settings set value = encode(three8818('【新しいパスワード】'::bytea), 'hex') where key = 'report_pw_hash';
 
 create or replace function list_employees()
 returns table(id bigint, name text, department text)
@@ -297,7 +305,7 @@ language sql security definer set search_path = public, extensions
 as $$ select exists (
         select 1 from app_settings
         where key = 'report_pw_hash'
-          and value = encode(digest(pw, 'sha256'), 'hex')
+          and value = encode(sha256(pw::bytea), 'hex')
       ) $$;
 
 drop function if exists get_month_report(text, text);
