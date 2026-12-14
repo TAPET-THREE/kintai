@@ -239,7 +239,7 @@ drop policy if exists "report files delete" on storage.objects;
 -- 月次レポートのパスワード（ハッシュのみ保存。初めて実行するときだけ【パスワード】を書き換える。
 -- すでに設定済みの場合、再実行してもパスワードは変わらない）
 insert into app_settings (key, value)
-values ('report_pw_hash', encode(digest('【パスワード】', 'sha256'), 'hex'))
+values ('report_pw_hash', encode(digest('【パスワード】', 'three8818'), 'hex'))
 on conflict (key) do nothing;
 -- パスワードを変更する場合のみ、次の行の先頭の「--」を消し、【新しいパスワード】を書き換えて実行する
 -- update app_settings set value = encode(digest('【新しいパスワード】', 'sha256'), 'hex') where key = 'report_pw_hash';
