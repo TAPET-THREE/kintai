@@ -254,7 +254,7 @@ drop policy if exists "report files delete" on storage.objects;
 -- ★初めて設定する場合のみ、下の v_password の【パスワード】だけを自分のパスワードに書き換える
 do $$
 declare
-  v_password text := '【パスワード】';
+  v_password text := '【three8818】';
 begin
   if v_password &lt;&gt; '' and v_password &lt;&gt; '【' || 'パスワード' || '】' then
     insert into app_settings (key, value)
