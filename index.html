@@ -157,6 +157,16 @@ a{color:var(--accent);font-weight:700}
       <label style="flex:1">従業員<select id="filterEmp"><option value="all">全員</option></select></label>
       <button class="btn btn-accent" id="csvBtn">CSV出力</button>
     </div>
+    <div class="card" style="margin-top:16px">
+      <h3 style="color:var(--text);font-size:15px">添付ファイルの月次アーカイブ</h3>
+      <p class="small" style="margin:6px 0 0">表示中の月（従業員フィルターを適用）のExcel添付を、勤怠CSVとファイル一覧と一緒にZIPファイルにまとめてダウンロードします。ZIPをDropboxにアップロードして中身を確認したら、Supabaseの管理画面（Storage → report-files）からその月のフォルダを削除すると、保管容量を空けられます。</p>
+      <p class="small" id="zipCount" style="margin:8px 0 0"></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn btn-accent" id="zipBtn">添付をまとめてZIPダウンロード</button>
+        <button class="btn btn-outline" id="zipCancelBtn" style="display:none">中止する</button>
+      </div>
+      <p class="small" id="zipMsg" aria-live="polite" style="margin:8px 0 0"></p>
+    </div>
     <div id="dailyBox"></div>
   </div>
 </section>
@@ -181,9 +191,12 @@ a{color:var(--accent);font-weight:700}
 
   <div class="card" style="margin-top:16px">
     <h2 style="margin-top:0">テーブル作成用SQL</h2>
-    <p class="small">Supabaseの「SQL Editor」に下のSQLを貼り付けて「Run」を1回押してください（テーブル作成・読み書き用の関数の用意・月次レポートのパスワード設定・日報へのExcel添付用ストレージの作成まで含まれていて、何度実行してもエラーにならない形になっています）。<strong>日報へのExcel添付を使うには、この更新SQLの実行が必要です。</strong>すでに月次レポートのパスワードを設定済みの方は、<strong>SQLを一切書き換えず、そのまま貼り付けて実行してください</strong>（パスワードは変わりません）。初めて実行する場合のみ、SQL内の <span class="mono">v_password text := '【パスワード】';</span> の【パスワード】の部分だけをお使いの月次レポート用パスワードに書き換えてから実行してください。テーブルへの直接アクセスは閉じられていて、月次レポートのデータはパスワード照合を通ったときだけデータベース側から返されます。このページにはパスワードもハッシュも保存されません。添付ファイルは非公開ストレージに保存され、アプリから発行する期限付きリンクでのみダウンロードできます。</p>
+    <p class="small">Supabaseの「SQL Editor」に下のSQLを貼り付けて「Run」を1回押してください（テーブル作成・読み書き用の関数の用意・月次レポートのパスワード設定・日報へのExcel添付用ストレージの作成まで含まれていて、何度実行してもエラーにならない形になっています）。<strong>日報へのExcel添付を使うには、この更新SQLの実行が必要です。</strong>すでに月次レポートのパスワードを設定済みの方は、<strong>SQLを一切書き換えず、そのまま貼り付けて実行してください</strong>（パスワードは変わりません）。初めて実行する場合のみ、SQL内の <span class="mono">v_password text := '【パスワード】';</span> の【パスワード】の部分だけをお使いの月次レポート用パスワードに書き換えてから実行してください。<strong>SQL内の sha256 は関数名です。パスワードに書き換えないでください</strong>（書き換えると「function … does not exist」というエラーになります）。以前あったパスワード変更用の行は、取り違え防止のため削除しました。テーブルへの直接アクセスは閉じられていて、月次レポートのデータはパスワード照合を通ったときだけデータベース側から返されます。このページにはパスワードもハッシュも保存されません。添付ファイルは非公開ストレージに保存され、アプリから発行する期限付きリンクでのみダウンロードできます。</p>
     <p style="font-weight:700;margin-bottom:6px">SQL（コピーして使ってください）</p>
-    <pre class="sql" id="sqlText">create table if not exists employees (
+    <pre class="sql" id="sqlText">-- 【重要】すでに月次レポートのパスワードを設定済みの方は、
+-- このSQLを一切書き換えず、そのまま貼り付けて「Run」を押してください。
+-- 【重要】sha256 は関数名です。パスワードに書き換えないでください。
+create table if not exists employees (
   id bigint generated always as identity primary key,
   name text not null,
   department text not null default ''
@@ -249,8 +262,8 @@ begin
     on conflict (key) do nothing;
   end if;
 end $$;
--- パスワードを変更する場合のみ、次の行の先頭の「--」を消し、【新しいパスワード】だけを書き換えて実行する
--- update app_settings set value = encode(sha256('【新しいパスワード】'::bytea), 'hex') where key = 'report_pw_hash';
+-- ※パスワード変更用の行は、取り違え防止のため入れていません。
+--   設定済みのパスワードはこのSQLを実行しても変わりません。
 
 create or replace function list_employees()
 returns table(id bigint, name text, department text)
@@ -401,6 +414,7 @@ grant execute on function delete_record(text, bigint) to anon, authenticated;</p
       <li>打刻画面と「本日の勤務状況」では各個人の勤務時間（出勤・退勤時刻や実働時間）を表示せず、「勤務中」「休憩中」などの状態のみを表示します。出勤・退勤時刻、休憩、実働時間は月次レポート（パスワード必須）に表示されます。</li>
       <li>出勤時日報・退勤時日報にExcelファイル（.xlsx/.xls/.xlsm、10MBまで）を添付できます。添付ファイルは「本日の勤務状況」と月次レポートからダウンロードでき、月次レポートの「修正」から差し替え・削除もできます。添付を使うには、上の更新SQLをSupabaseで1回実行してください。差し替え・削除した旧ファイルはストレージに残るため、容量が気になる場合はSupabaseの管理画面（Storage）から削除してください。</li>
       <li>打刻・勤務場所・休憩・月次集計・CSV出力・記録の修正／削除・従業員の追加／編集／削除は従来どおりです。</li>
+      <li>容量対策として、月次レポートの「添付ファイルの月次アーカイブ」から、その月のExcel添付を勤怠CSV・ファイル一覧と一緒にZIPでまとめてダウンロードできます。ZIPをDropboxに移して確認したあと、Supabaseの管理画面（Storage → report-files）で対象月のフォルダを削除すると保管容量を空けられます（削除後はアプリの添付リンクからダウンロードできなくなります）。</li>
       <li>月次レポートのパスワードは、上のSQLを実行するときに設定したものを使います。照合はデータベース側で行われ、レポートのデータは照合が通るまでこのページに読み込まれません。</li>
     </ul>
   </div>
@@ -741,6 +755,9 @@ function renderMonth(){
   var cur=sel.value||"all";
   sel.innerHTML='<option value="all">全員</option>'+state.employees.map(function(e){return'<option value="'+e.id+'">'+esc(e.name)+"</option>"}).join("");
   sel.value=state.employees.some(function(e){return String(e.id)===cur})?cur:"all";
+  var attachCount=monthAttachments().length;
+  $("zipCount").textContent=monthLabel(state.month)+(state.filterId==="all"?"・全員":"・"+(state.employees.find(function(e){return e.id===Number(state.filterId)})||{}).name)+"の添付ファイル："+attachCount+"件";
+  $("zipBtn").disabled=attachCount===0||zipBusy;
   var recs=monthRecords().slice().sort(function(a,b){return a.workDate<b.workDate?1:-1});
   var byDate={};recs.forEach(function(r){(byDate[r.workDate]=byDate[r.workDate]||[]).push(r)});
   var dates=Object.keys(byDate).sort().reverse();
@@ -860,16 +877,140 @@ function openEditor(recId){
     };
   };
 }
-function exportCsv(){
-  var recs=monthRecords();
+function buildCsv(recs){
   var escCsv=function(v){v=String(v==null?"":v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   var lines=recs.map(function(r){
     var emp=state.employees.find(function(e){return e.id===r.employeeId});
     return [r.workDate,escCsv(emp?emp.name:""),escCsv(emp?emp.department:""),escCsv(r.workLocation),r.clockInAt!=null?fmtTime(r.clockInAt):"",r.clockOutAt!=null?fmtTime(r.clockOutAt):"",String(r.breakMinutes),String(completedMinutes(r)!=null?completedMinutes(r):""),escCsv(r.startReport),escCsv(r.startFileName||""),escCsv(r.endReport),escCsv(r.endFileName||""),escCsv(r.note)].join(",");
   });
-  var csv="﻿"+["日付,従業員,部署,勤務場所,出勤,退勤,休憩(分),実働(分),出勤時日報,出勤時日報添付ファイル,退勤時日報,退勤時日報添付ファイル,備考"].concat(lines).join("\r\n");
-  var url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  return "﻿"+["日付,従業員,部署,勤務場所,出勤,退勤,休憩(分),実働(分),出勤時日報,出勤時日報添付ファイル,退勤時日報,退勤時日報添付ファイル,備考"].concat(lines).join("\r\n");
+}
+function exportCsv(){
+  var url=URL.createObjectURL(new Blob([buildCsv(monthRecords())],{type:"text/csv;charset=utf-8"}));
   var a=document.createElement("a");a.href=url;a.download="勤怠_"+state.month+".csv";a.click();URL.revokeObjectURL(url);
+}
+
+/* ===== 添付ファイルの月次一括ダウンロード（Dropbox移行用ZIP） ===== */
+function monthAttachments(){
+  var seen={}, out=[];
+  monthRecords().slice().sort(function(a,b){return a.workDate===b.workDate?a.employeeId-b.employeeId:(a.workDate<b.workDate?-1:1)}).forEach(function(r){
+    var emp=state.employees.find(function(e){return e.id===r.employeeId});
+    [["出勤時日報",r.startFileName,r.startFilePath],["退勤時日報",r.endFileName,r.endFilePath]].forEach(function(f){
+      if(f[1]&&f[2]&&!seen[f[2]]){seen[f[2]]=true;out.push({date:r.workDate,empName:emp?emp.name:"不明",kind:f[0],name:f[1],path:f[2]})}
+    });
+  });
+  return out;
+}
+function sanitizeFileName(s){
+  return String(s||"").replace(/[\\/:*?"<>|\u0000-\u001f]/g,"_").replace(/^\.+$/,"_")||"_";
+}
+/* ZIP（無圧縮store形式）の生成。Excel自体が圧縮済みのため再圧縮はしない */
+/* ZIP_BUILDER_START */
+var CRC_TABLE=null;
+function crc32(bytes){
+  if(!CRC_TABLE){CRC_TABLE=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;CRC_TABLE[n]=c>>>0}}
+  var crc=0xFFFFFFFF;
+  for(var i=0;i<bytes.length;i++)crc=CRC_TABLE[(crc^bytes[i])&0xFF]^(crc>>>8);
+  return (crc^0xFFFFFFFF)>>>0;
+}
+function buildZipBlob(entries){
+  var enc=new TextEncoder(), chunks=[], central=[], offset=0;
+  var now=new Date();
+  var dosTime=((now.getHours()&31)<<11)|((now.getMinutes()&63)<<5)|((Math.floor(now.getSeconds()/2))&31);
+  var dosDate=(((Math.max(1980,now.getFullYear())-1980)&127)<<9)|(((now.getMonth()+1)&15)<<5)|(now.getDate()&31);
+  entries.forEach(function(en){
+    var nameBytes=enc.encode(en.name), data=en.data, crc=crc32(data);
+    var local=new DataView(new ArrayBuffer(30));
+    local.setUint32(0,0x04034b50,true);local.setUint16(4,20,true);local.setUint16(6,0x0800,true);
+    local.setUint16(8,0,true);local.setUint16(10,dosTime,true);local.setUint16(12,dosDate,true);
+    local.setUint32(14,crc,true);local.setUint32(18,data.length,true);local.setUint32(22,data.length,true);
+    local.setUint16(26,nameBytes.length,true);local.setUint16(28,0,true);
+    chunks.push(new Uint8Array(local.buffer),nameBytes,data);
+    var cen=new DataView(new ArrayBuffer(46));
+    cen.setUint32(0,0x02014b50,true);cen.setUint16(4,20,true);cen.setUint16(6,20,true);cen.setUint16(8,0x0800,true);
+    cen.setUint16(10,0,true);cen.setUint16(12,dosTime,true);cen.setUint16(14,dosDate,true);
+    cen.setUint32(16,crc,true);cen.setUint32(20,data.length,true);cen.setUint32(24,data.length,true);
+    cen.setUint16(28,nameBytes.length,true);cen.setUint32(42,offset,true);
+    central.push(new Uint8Array(cen.buffer),nameBytes);
+    offset+=30+nameBytes.length+data.length;
+  });
+  var centralSize=central.reduce(function(s,c){return s+c.length},0);
+  var end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,entries.length,true);end.setUint16(10,entries.length,true);
+  end.setUint32(12,centralSize,true);end.setUint32(16,offset,true);
+  return new Blob(chunks.concat(central,[new Uint8Array(end.buffer)]),{type:"application/zip"});
+}
+/* ZIP_BUILDER_END */
+var zipBusy=false, zipCancelled=false;
+async function downloadMonthZip(){
+  if(zipBusy)return;
+  var files=monthAttachments();
+  var msg=$("zipMsg");
+  if(!files.length){msg.textContent="この月（フィルター適用後）には添付ファイルがありません。";return}
+  if(!state.sb){msg.textContent="共有データベースに接続できていないため、添付ファイルを取得できません。接続を確認してから再度お試しください。";return}
+  var targetMonth=state.month, targetFilter=state.filterId, targetRecords=monthRecords().slice();
+  zipBusy=true;zipCancelled=false;
+  $("zipBtn").disabled=true;$("zipCancelBtn").style.display="inline-block";
+  var usedNames={}, entries=[], manifest=[], failures=[], done=0, totalBytes=0, next=0;
+  function uniqueName(name){
+    if(!usedNames[name]){usedNames[name]=1;return name}
+    var dot=name.lastIndexOf("."), base=dot>0?name.slice(0,dot):name, ext=dot>0?name.slice(dot):"";
+    var i=++usedNames[name], cand=base+" ("+i+")"+ext;
+    while(usedNames[cand]){i++;cand=base+" ("+i+")"+ext}
+    usedNames[cand]=1;return cand;
+  }
+  async function worker(){
+    while(next<files.length&&!zipCancelled){
+      var f=files[next++];
+      try{
+        var res=await state.sb.storage.from("report-files").createSignedUrl(f.path,3600);
+        if(res.error||!res.data||!res.data.signedUrl)throw res.error||new Error("リンクを発行できませんでした");
+        var resp=await fetch(res.data.signedUrl);
+        if(!resp.ok)throw new Error("HTTP "+resp.status);
+        var data=new Uint8Array(await resp.arrayBuffer());
+        totalBytes+=data.length;
+        if(totalBytes>800*1024*1024)throw new Error("合計サイズが大きすぎます（800MB超）。従業員フィルターで分けてダウンロードしてください");
+        var entryName=uniqueName(targetMonth+"/"+sanitizeFileName(f.empName)+"/"+f.date+"_"+f.kind+"_"+sanitizeFileName(f.name));
+        entries.push({name:entryName,data:data,sortKey:f.date+f.empName+f.kind});
+        manifest.push(f.date+"\t"+f.empName+"\t"+f.kind+"\t"+f.name+"\t"+entryName+"\t"+data.length+" bytes");
+      }catch(e){
+        failures.push(f.date+" "+f.empName+" "+f.kind+"「"+f.name+"」："+(e.message||e));
+        if(String(e.message||e).indexOf("800MB")>=0)zipCancelled=true;
+      }
+      done++;
+      msg.textContent="添付ファイルを取得中… "+done+" / "+files.length+"件（"+(totalBytes/1048576).toFixed(1)+"MB）";
+    }
+  }
+  try{
+    msg.textContent="添付ファイルを取得中… 0 / "+files.length+"件";
+    await Promise.all([worker(),worker(),worker(),worker()]);
+    if(zipCancelled){msg.textContent=totalBytes>800*1024*1024?"合計サイズが800MBを超えたため中止しました。従業員フィルターで分けてダウンロードしてください。":"中止しました。ZIPは作成していません。";return}
+    if(!entries.length){msg.textContent="添付ファイルを1件も取得できませんでした。通信環境を確認して再度お試しください。"+(failures.length?"（"+failures[0]+"）":"");return}
+    entries.sort(function(a,b){return a.sortKey<b.sortKey?-1:1});
+    manifest.sort();
+    var enc=new TextEncoder();
+    var readme="勤怠 添付ファイル アーカイブ（"+monthLabel(targetMonth)+(targetFilter==="all"?"・全員":"")+"）\r\n"
+      +"作成日時："+new Date().toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"})+"\r\n"
+      +"添付ファイル："+entries.length+"件 / 全"+files.length+"件\r\n\r\n"
+      +"このZIPをDropboxにアップロードし、中身が開けることを確認してから、\r\n"
+      +"Supabaseの管理画面（Storage → report-files）で対象月のフォルダを削除すると保管容量を空けられます。\r\n"
+      +"※記録側の添付リンクは削除後ダウンロードできなくなります。月次レポートの表示・CSVのファイル名は残ります。\r\n\r\n"
+      +"【ファイル一覧】日付\t従業員\t区分\t元のファイル名\tZIP内のパス\tサイズ\r\n"
+      +manifest.join("\r\n")+"\r\n"
+      +(failures.length?"\r\n【取得できなかったファイル】\r\n"+failures.join("\r\n")+"\r\n":"");
+    entries.push({name:targetMonth+"/ファイル一覧.txt",data:enc.encode(readme)});
+    entries.push({name:targetMonth+"/勤怠_"+targetMonth+".csv",data:enc.encode(buildCsv(targetRecords))});
+    var blob=buildZipBlob(entries);
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement("a");a.href=url;a.download="勤怠添付_"+targetMonth+(targetFilter==="all"?"":"_"+sanitizeFileName((state.employees.find(function(e){return e.id===Number(targetFilter)})||{}).name||""))+".zip";
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url)},10000);
+    msg.textContent="ZIPをダウンロードしました（添付"+entries.length-2+"件、"+(blob.size/1048576).toFixed(1)+"MB）。"
+      +(failures.length?"ただし"+failures.length+"件取得できませんでした。詳細はZIP内の「ファイル一覧.txt」を確認し、再実行してください。Dropboxへの移行とSupabase側の削除は、すべて揃ってから行ってください。":"Dropboxにアップロードして中身を確認したら、Supabase側の対象月フォルダを削除して容量を空けてください。");
+  }finally{
+    zipBusy=false;$("zipCancelBtn").style.display="none";
+    if(state.unlocked)renderMonth();
+  }
 }
 
 /* ===== 描画：従業員 ===== */
@@ -946,6 +1087,8 @@ $("prevMonth").addEventListener("click",async function(){state.month=shiftMonth(
 $("nextMonth").addEventListener("click",async function(){state.month=shiftMonth(state.month,1);await fetchMonth();renderMonth()});
 $("filterEmp").addEventListener("change",function(){state.filterId=$("filterEmp").value;renderMonth()});
 $("csvBtn").addEventListener("click",exportCsv);
+$("zipBtn").addEventListener("click",downloadMonthZip);
+$("zipCancelBtn").addEventListener("click",function(){zipCancelled=true;$("zipMsg").textContent="中止しています…"});
 $("addBtn").addEventListener("click",async function(){
   var nm=$("addName").value.trim();
   if(!nm){$("addErr").textContent="名前を入力してください";return}
