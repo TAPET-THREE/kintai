@@ -31,9 +31,14 @@ textarea{min-height:44px}
 .dot{width:10px;height:10px;border-radius:50%;background:#a8a29e;flex-shrink:0}
 .dot.on{background:var(--ok)}
 .dot.off{background:var(--warn)}
-.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab[data-tab="punch"],.tab[data-tab="schedule"]{flex-grow:.7}
+.tab[data-tab="month"]{flex-grow:1.6}
+.tab[data-tab="employees"]{flex-grow:.9}
+.tab[data-tab="share"]{flex-grow:1.1}
+.tab[data-tab="manual"]{flex-grow:1.2}
 .tab{flex:1;min-width:0;border:0;border-radius:999px;padding:10px 4px;font-weight:700;font-size:14px;background:transparent;color:var(--dim);cursor:pointer;white-space:nowrap}
-@media(max-width:480px){.tab{font-size:11px;letter-spacing:-.03em;padding:10px 0}}
+@media(max-width:480px){.tab{font-size:10.5px;letter-spacing:-.03em;padding:10px 0}}
 .tab.active{background:var(--accent);color:var(--accent-text)}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
 .clock{text-align:center;padding:28px 0 8px}
@@ -43,10 +48,10 @@ textarea{min-height:44px}
 .chip{border:2px solid var(--border);background:var(--surface);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;min-height:44px}
 .chip.active{border-color:var(--accent);background:var(--accent);color:var(--accent-text)}
 .sdot{width:8px;height:8px;border-radius:50%;background:var(--border)}
-.sdot.working{background:var(--stamp)} .sdot.break{background:#d97706} .sdot.done{background:var(--accent)}
+.sdot.working{background:var(--stamp)} .sdot.done{background:var(--accent)}
 .chip.active .sdot.done{background:#fff}
 .badge{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;color:#fff;white-space:nowrap}
-.badge.off{background:#a8a29e;color:#fff} .badge.working{background:var(--stamp)} .badge.break{background:#d97706} .badge.done{background:var(--accent)}
+.badge.off{background:#a8a29e;color:#fff} .badge.working{background:var(--stamp)} .badge.done{background:var(--accent)}
 label{font-size:14px;font-weight:700;display:block}
 input[type="text"],input[type="password"],input[type="time"],input[type="number"],input[type="url"],select,textarea{width:100%;margin-top:6px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);padding:10px 12px;font-weight:400}
 textarea{resize:vertical}
@@ -60,8 +65,8 @@ input[type="file"]{width:100%;margin-top:6px;border:1.5px dashed var(--border);b
 .stamp-row{display:flex;gap:16px;justify-content:center;align-items:flex-start;margin-top:20px}
 .stamp-main{width:128px;height:128px;border-radius:50%;border:4px solid var(--stamp);background:var(--stamp);color:#fff;font-size:24px;font-weight:900;cursor:pointer;flex-shrink:0}
 .stamp-main:disabled{border-color:var(--border);background:var(--border);color:var(--dim)}
-.stamp-side{flex:1;display:flex;flex-direction:column;gap:10px;padding-top:4px}
-.stamp-side button{border:2px solid var(--accent);color:var(--accent);background:var(--surface);border-radius:12px;padding:12px;font-weight:700;font-size:16px;cursor:pointer;min-height:48px}
+.stamp-side{flex:1;display:flex;flex-direction:column;gap:10px;justify-content:center}
+.stamp-side button{border:2px solid var(--accent);color:var(--accent);background:var(--surface);border-radius:12px;padding:12px;font-weight:700;font-size:18px;cursor:pointer;min-height:72px}
 .stamp-side button:disabled{border-color:var(--border);color:var(--dim)}
 .list{list-style:none;margin:12px 0 0;padding:0;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);overflow:hidden}
 .list li{border-bottom:1px solid var(--border);padding:14px 16px}
@@ -113,6 +118,16 @@ a{color:var(--accent);font-weight:700}
 .cat-btn.active.cat-work{border-color:var(--cat-work);background:var(--cat-work)} .cat-btn.active.cat-off{border-color:var(--cat-off);background:var(--cat-off)}
 .cat-btn.active.cat-trip{border-color:var(--cat-trip);background:var(--cat-trip)} .cat-btn.active.cat-home{border-color:var(--cat-home);background:var(--cat-home)}
 .cat-btn.active.cat-other{border-color:var(--cat-other);background:var(--cat-other)}
+/* 操作マニュアル */
+.manual-card{margin-top:16px}
+.manual-card h2{margin-top:0;font-size:18px}
+.manual-card h3{color:var(--text);font-size:15px;margin:18px 0 6px}
+.manual-card ul,.manual-card ol{margin:6px 0;padding-left:22px}
+.manual-card li{margin:4px 0}
+.manual-card p{margin:6px 0}
+.rule-table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+.rule-table th,.rule-table td{border:1px solid var(--border);padding:8px;text-align:left;vertical-align:top}
+.rule-table th{background:var(--surface2)}
 </style>
 </head>
 <body>
@@ -124,6 +139,7 @@ a{color:var(--accent);font-weight:700}
     <button class="tab" data-tab="month">月次レポート</button>
     <button class="tab" data-tab="employees">従業員</button>
     <button class="tab" data-tab="share">共有設定</button>
+    <button class="tab" data-tab="manual">マニュアル</button>
   </nav>
 </div></header>
 
@@ -157,9 +173,9 @@ a{color:var(--accent);font-weight:700}
       <button class="stamp-main" id="btnIn">出勤</button>
       <div class="stamp-side">
         <button id="btnOut">退勤</button>
-        <button id="btnBreak">休憩開始</button>
       </div>
     </div>
+    <div class="notice" style="margin-top:16px">休憩の打刻はありません。退勤時に、出勤から退勤までの時間に応じて休憩時間を自動で差し引きます（6時間未満：0分／6時間以上8時間未満：45分／8時間以上：60分）。詳しくは「マニュアル」タブをご覧ください。</div>
     <div id="punchMsg" style="margin-top:14px"></div>
     <p class="err" id="punchErr"></p>
   </div>
@@ -278,6 +294,8 @@ create table if not exists employees (
   name text not null,
   department text not null default ''
 );
+-- break_minutes には自動計算した休憩時間（分）を保存します。
+-- break_start_at は旧・休憩打刻用の列で現在は使用しません（既存データベースとの互換のため残しています）。
 create table if not exists attendance (
   id bigint generated always as identity primary key,
   employee_id bigint not null references employees(id) on delete cascade,
@@ -536,15 +554,183 @@ grant execute on function delete_schedule(bigint, text) to anon, authenticated;<
     <h2 style="margin-top:0">前アプリからの変更点</h2>
     <ul style="margin:8px 0;padding-left:20px">
       <li>名簿15名はそのまま引き継いでいます（前アプリの打刻履歴はサーバーが別ため引き継げません）。</li>
-      <li>打刻画面と「本日の勤務状況」では各個人の勤務時間（出勤・退勤時刻や実働時間）を表示せず、「勤務中」「休憩中」などの状態のみを表示します。出勤・退勤時刻、休憩、実働時間は月次レポート（パスワード必須）に表示されます。</li>
+      <li>打刻画面と「本日の勤務状況」では各個人の勤務時間（出勤・退勤時刻や実働時間）を表示せず、「未出勤」「勤務中」「退勤済」の状態のみを表示します。出勤・退勤時刻、休憩、実働時間は月次レポート（パスワード必須）に表示されます。</li>
       <li>出勤時日報・退勤時日報にExcelファイル（.xlsx/.xls/.xlsm、10MBまで）を添付できます。添付ファイルは「本日の勤務状況」と月次レポートからダウンロードでき、月次レポートの「修正」から差し替え・削除もできます。添付を使うには、上の更新SQLをSupabaseで1回実行してください。差し替え・削除した旧ファイルはストレージに残るため、容量が気になる場合はSupabaseの管理画面（Storage）から削除してください。</li>
-      <li>打刻・勤務場所・休憩・月次集計・CSV出力・記録の修正／削除・従業員の追加／編集／削除は従来どおりです。</li>
+      <li><strong>休憩の打刻は廃止しました。</strong>休憩開始・休憩終了のボタンと「休憩中」の表示はなくなり、休憩時間は退勤時に自動で適用されます。出勤から退勤までの時間が6時間未満は0分、6時間以上8時間未満は45分、8時間以上は60分を差し引いて実働時間を計算します。過去の記録の休憩時間は遡って変更されません（管理者が月次レポートで出勤・退勤時刻を修正した場合は、その時刻で自動再計算されます）。この変更にあたってSupabase側のSQLの再実行は不要です（既存の列をそのまま使います）。</li>
+      <li>打刻・勤務場所・月次集計・CSV出力・記録の修正／削除・従業員の追加／編集／削除は従来どおりです。操作手順は「マニュアル」タブにまとめています。</li>
       <li>「予定」タブで、今日から2週間先までの予定をカレンダー形式で登録・閲覧できます。各自が自分の名前を選んで区分（出勤／休み／出張／在宅／その他）・時間帯（任意）・メモ（任意）を登録し、登録した予定は全員に表示されます（1人1日1件。同じ日は上書き更新できます）。予定を使うには、上の更新SQLをSupabaseで1回実行してください。実行前は予定タブにその旨が表示され、打刻などの既存機能はそのまま使えます。</li>
       <li>容量対策として、月次レポートの「添付ファイルの月次アーカイブ」から、その月のExcel添付を勤怠CSV・ファイル一覧と一緒にZIPでまとめてダウンロードできます。ZIPをDropboxに移して確認したあと、Supabaseの管理画面（Storage → report-files）で対象月のフォルダを削除すると保管容量を空けられます（削除後はアプリの添付リンクからダウンロードできなくなります）。</li>
       <li>月次レポートのパスワードは、上のSQLを実行するときに設定したものを使います。照合はデータベース側で行われ、レポートのデータは照合が通るまでこのページに読み込まれません。</li>
     </ul>
   </div>
 </section>
+<!-- ============ 操作マニュアル ============ -->
+<section id="view-manual" class="view">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:20px;flex-wrap:wrap">
+    <div>
+      <h2 style="margin-top:0;font-size:20px">操作マニュアル</h2>
+      <p class="small" style="margin:2px 0 0">2026年12月15日 改訂版（休憩の自動適用に対応）</p>
+    </div>
+    <button class="btn btn-outline" id="manualDownload" type="button">マニュアルをテキストでダウンロード</button>
+  </div>
+
+  <div id="manualBody">
+  <div class="card manual-card">
+    <h2>1. 今回の変更：休憩は打刻せず、自動で適用されます</h2>
+    <p>休憩開始・休憩終了の打刻はなくなりました。休憩を取るときにボタンを押す必要はなく、勤務中はそのまま「勤務中」と表示されます（「休憩中」の表示はありません）。休憩時間は、退勤打刻のときに<strong>出勤から退勤までの時間</strong>に応じて自動で差し引かれます。</p>
+    <table class="rule-table">
+      <tr><th>出勤から退勤までの時間</th><th>自動で差し引く休憩時間</th></tr>
+      <tr><td>6時間未満</td><td>0分</td></tr>
+      <tr><td>6時間以上 8時間未満</td><td>45分</td></tr>
+      <tr><td>8時間以上</td><td>60分</td></tr>
+    </table>
+    <h3>計算例</h3>
+    <table class="rule-table">
+      <tr><th>出勤〜退勤</th><th>休憩（自動）</th><th>実働時間</th></tr>
+      <tr><td>9:00〜14:30（5時間30分）</td><td>0分</td><td>5時間30分</td></tr>
+      <tr><td>9:00〜16:00（7時間）</td><td>45分</td><td>6時間15分</td></tr>
+      <tr><td>9:00〜17:00（ちょうど8時間）</td><td>60分</td><td>7時間</td></tr>
+      <tr><td>9:00〜18:00（9時間）</td><td>60分</td><td>8時間</td></tr>
+    </table>
+    <ul>
+      <li>ちょうど6時間の場合は45分、ちょうど8時間の場合は60分が差し引かれます。</li>
+      <li>休憩時間と実働時間は、打刻画面には表示されません。月次レポート（管理者用・パスワード必須）で確認できます。</li>
+      <li>変更前の記録（休憩を打刻していた頃の記録）の休憩時間は、遡って変更されません。ただし管理者が月次レポートで出勤・退勤時刻を修正した場合は、修正後の時刻で休憩が自動再計算されます。</li>
+      <li>実際に取った休憩が自動計算と大きく異なる場合（休憩を取れなかった等）は、日報や備考にその旨を書き、管理者に連絡してください。休憩時間を手入力で変える機能はありません。</li>
+    </ul>
+  </div>
+
+  <div class="card manual-card">
+    <h2>2. 出勤者の1日の流れ</h2>
+    <ol>
+      <li><strong>アプリを開く</strong>：画面上部に「共有データベース接続済み」と表示されていることを確認します。表示が「未接続」の場合は、通信環境を確認してページを再読み込みしてください。</li>
+      <li><strong>自分の名前を選ぶ</strong>：「打刻」タブで自分の名前のボタンを押します。選んだ人の名前と状態（未出勤／勤務中／退勤済）が表示されます。本日の予定を登録している場合は、あわせて表示されます。</li>
+      <li><strong>出勤する</strong>：勤務場所（例：本社、在宅、客先）と出勤時日報（本日の業務予定）を入力し、必要ならExcelファイルを添付して、大きな丸い「出勤」ボタンを押します。空欄のままでも打刻できます。</li>
+      <li><strong>休憩する</strong>：何も押す必要はありません。そのまま休憩してください。状態は「勤務中」のままです。</li>
+      <li><strong>退勤する</strong>：自分の名前を選び、退勤時日報（本日の業務内容）を入力し、必要ならExcelファイルを添付して「退勤」ボタンを押します。このとき休憩時間が自動で適用されます。</li>
+      <li><strong>確認する</strong>：「本日の勤務状況」で自分の状態が「退勤済」になっていることを確認します。</li>
+    </ol>
+    <div class="warnbox">誤って「退勤」を押してしまった場合は、「再出勤」を押さないでください。再出勤すると、その日の出勤・退勤・日報の記録が上書きされてしまいます。管理者に連絡し、月次レポートの「修正」で直してもらってください。</div>
+    <h3>状態の表示について</h3>
+    <ul>
+      <li><strong>未出勤</strong>：その日まだ出勤打刻をしていない状態です。</li>
+      <li><strong>勤務中</strong>：出勤打刻済みで、退勤打刻がまだの状態です（休憩中もこの表示です）。</li>
+      <li><strong>退勤済</strong>：退勤打刻が完了した状態です。</li>
+      <li>出勤・退勤の時刻や実働時間は打刻画面・本日の勤務状況には表示されません。時刻は月次レポートでのみ確認できます。</li>
+    </ul>
+  </div>
+
+  <div class="card manual-card">
+    <h2>3. 日報とExcelファイルの添付</h2>
+    <ul>
+      <li>出勤時日報には「本日の業務予定」、退勤時日報には「本日の業務内容」を書きます。勤務場所は出勤時に登録します。</li>
+      <li>日報にはExcelファイル（.xlsx／.xls／.xlsm、10MBまで）を1つ添付できます。出勤・退勤ボタンを押す前にファイルを選んでください。打刻と一緒に保存されます。</li>
+      <li>添付したファイルは「本日の勤務状況」と月次レポートのファイル名を押すとダウンロードできます。</li>
+      <li>添付を忘れた場合や差し替えたい場合は、管理者に連絡してください（月次レポートの「修正」から添付・差し替え・削除ができます）。</li>
+    </ul>
+  </div>
+
+  <div class="card manual-card">
+    <h2>4. 予定カレンダー</h2>
+    <ol>
+      <li>「予定」タブを開くと、今日から2週間先までのカレンダーが表示されます。日付を押すと、その日の全員の予定と未登録者が見られます。</li>
+      <li>登録するときは、日付を選び、「登録する人」で自分の名前を選び、区分（出勤／休み／出張／在宅／その他）を押します。開始・終了時刻とメモは任意です。</li>
+      <li>「予定を登録する」を押すと、全員の画面に表示されます。1人1日1件までで、同じ日の予定を直したいときは内容を変更して「予定を更新する」を押します。消したいときは「この日の予定を削除」を押します。</li>
+      <li>予定の登録と打刻は別です。予定を登録しただけでは出勤したことにはなりません。当日は必ず「打刻」タブで出勤・退勤を押してください。</li>
+    </ol>
+  </div>
+
+  <div class="card manual-card">
+    <h2>5. 管理者：月次レポート</h2>
+    <ol>
+      <li>「月次レポート」タブを開き、パスワードを入力して「レポートを表示」を押します。パスワードは共有データベース側で照合され、このページには保存されていません。</li>
+      <li>「前月／翌月」で表示する月を切り替えます。従業員別集計（出勤日数と実働時間の合計）と、日ごとの記録（出勤・退勤時刻、休憩、実働時間、勤務場所、日報、添付ファイル）が表示されます。</li>
+      <li>休憩時間は自動計算された値が表示されます（6時間未満：0分／6時間以上8時間未満：45分／8時間以上：60分）。</li>
+      <li>従業員のプルダウンで表示を1人に絞り込めます。「CSV出力」を押すと、表示中の月（絞り込み適用）の勤怠CSVをダウンロードできます。CSVの「休憩(分)」にも自動計算された値が入ります。</li>
+      <li>確認が終わったら「レポートをロックする」を押してください。</li>
+    </ol>
+    <h3>記録の修正・削除</h3>
+    <ol>
+      <li>直したい記録の「修正」を押します。出勤・退勤時刻、勤務場所、日報、備考、添付ファイルの差し替え・削除ができます。</li>
+      <li>休憩時間は手入力できません。修正画面に、出勤・退勤時刻から自動計算した休憩時間と実働時間が表示されます。時刻を変更すると、その場で再計算されます。</li>
+      <li>日報や備考だけを直して時刻を変えない場合は、記録済みの休憩時間がそのまま残ります（変更前の記録を直すときも、時刻を変えなければ休憩は変わりません）。</li>
+      <li>「保存する」を押して反映します。記録ごと消したい場合は「この記録を削除」を押します（添付ファイルも削除され、元に戻せません）。</li>
+      <li>打刻忘れの場合は、従業員から申告を受けてこの画面で時刻を入れてください。休憩は自動で計算されます。</li>
+    </ol>
+    <h3>添付ファイルの月次アーカイブ（容量対策）</h3>
+    <ol>
+      <li>月次レポートの「添付ファイルの月次アーカイブ」で、表示中の月（従業員フィルター適用）のExcel添付を、勤怠CSVとファイル一覧と一緒にZIPでまとめてダウンロードできます。</li>
+      <li>ZIPをDropboxにアップロードし、中身が開けることを確認したら、Supabaseの管理画面（Storage → report-files）で対象月のフォルダを削除すると保管容量を空けられます。</li>
+      <li>削除後は、アプリの添付リンクからダウンロードできなくなります（月次レポートの表示とCSVのファイル名は残ります）。すべて揃っていることを確認してから削除してください。</li>
+    </ol>
+  </div>
+
+  <div class="card manual-card">
+    <h2>6. 管理者：従業員・共有設定・更新</h2>
+    <h3>従業員の追加・編集・削除</h3>
+    <ul>
+      <li>「従業員」タブで、名前と部署・役職（任意）を入力して「追加」を押すと、打刻画面の名前ボタンと予定カレンダーに表示されます。</li>
+      <li>「編集」で名前・部署を変更できます。「削除」を押すと、その人の勤怠記録と予定もすべて削除され、元に戻せません。退職者の記録を残したい場合は削除しないでください。</li>
+    </ul>
+    <h3>共有データベース（Supabase）</h3>
+    <ul>
+      <li>接続先はアプリに設定済みで、開くたびに自動接続します。通常は設定不要です。</li>
+      <li>初めて使う場合や、Excel添付・予定カレンダーが使えない場合は、「共有設定」タブのSQLをSupabaseのSQL Editorに貼り付けて1回実行してください。すでにパスワードを設定済みの場合は、SQLを一切書き換えずにそのまま実行してください（パスワードは変わりません）。SQL内の sha256 は関数名なので、パスワードに書き換えないでください。</li>
+      <li>今回の休憩自動適用への変更では、SQLの再実行は不要です。</li>
+      <li>「共有設定」タブから、全データのJSON書き出し／読み込み（バックアップ）もできます。全データの書き出しは、月次レポートを開いた状態で行ってください。</li>
+    </ul>
+    <h3>アプリの更新（GitHub Pages）</h3>
+    <ol>
+      <li>新しいHTMLファイルを index.html という名前にして、GitHubのリポジトリに上書きアップロードします。</li>
+      <li>公開URLを開き直し、「共有データベース接続済み」と表示されること、打刻画面に休憩ボタンがないこと、「マニュアル」タブが表示されることを確認します。</li>
+      <li>古い画面が表示される場合は、ブラウザの再読み込み（キャッシュの更新）を行ってください。</li>
+    </ol>
+  </div>
+
+  <div class="card manual-card">
+    <h2>7. 困ったとき</h2>
+    <h3>休憩のボタンがありません</h3>
+    <p>仕様変更により、休憩の打刻は廃止されました。休憩時はそのまま休憩してください。休憩時間は退勤時に自動で差し引かれます。</p>
+    <h3>休憩中なのに「勤務中」と表示されます</h3>
+    <p>正常です。「休憩中」の表示はなくなり、退勤するまでは「勤務中」と表示されます。</p>
+    <h3>休憩時間が思っていた値と違います</h3>
+    <p>出勤から退勤までの時間で判定します。6時間以上8時間未満は45分、8時間以上は60分です。例えば9:00出勤・17:00退勤はちょうど8時間のため60分が差し引かれ、実働は7時間になります。時刻そのものが間違っている場合は、管理者に修正を依頼してください。</p>
+    <h3>出勤・退勤を押し忘れました／間違えて押しました</h3>
+    <p>自分で直す機能はありません。管理者に連絡し、月次レポートの「修正」で直してもらってください。誤って退勤した後に「再出勤」を押すと、その日の記録が上書きされるので押さないでください。</p>
+    <h3>「共有データベース未接続」と表示されます</h3>
+    <p>通信環境を確認してページを再読み込みしてください。未接続のまま打刻すると、その端末の表示にだけ記録され、全員には共有されません。接続後に打刻し直すか、管理者に連絡してください。</p>
+    <h3>Excelファイルが添付できません</h3>
+    <p>添付できるのは .xlsx／.xls／.xlsm 形式で10MBまでのファイルです。形式とサイズを確認してください。それでも添付できない場合は、「共有設定」タブのSQLが実行済みか管理者に確認してください。</p>
+    <h3>予定が保存できません</h3>
+    <p>登録できるのは今日から2週間先までです。終了時刻は開始時刻より後にしてください。保存できない場合は、「共有設定」タブのSQLが実行済みか管理者に確認してください。</p>
+    <h3>月次レポートのパスワードが分かりません</h3>
+    <p>パスワードはこのページには保存されていません。管理者に確認してください。変更する場合は、Supabase側で設定し直す必要があります（HTMLには書き込まないでください）。</p>
+  </div>
+
+  <div class="card manual-card">
+    <h2>8. チェックリスト</h2>
+    <h3>出勤者（毎日）</h3>
+    <ul>
+      <li>「共有データベース接続済み」を確認した</li>
+      <li>自分の名前を選んで「出勤」を押した（勤務場所・出勤時日報・添付）</li>
+      <li>休憩は打刻せず、そのまま取った</li>
+      <li>退勤時日報を書いて「退勤」を押した</li>
+      <li>状態が「退勤済」になっていることを確認した</li>
+      <li>先の予定を「予定」タブに登録した</li>
+    </ul>
+    <h3>管理者（月末）</h3>
+    <ul>
+      <li>月次レポートで全員の記録（時刻・休憩・実働）を確認した</li>
+      <li>打刻忘れ・誤打刻を「修正」で直した（休憩は自動再計算）</li>
+      <li>CSVを出力した</li>
+      <li>添付ファイルをZIPでダウンロードし、Dropboxに移して中身を確認した</li>
+      <li>Supabase側の対象月フォルダを削除して容量を空けた</li>
+      <li>「レポートをロックする」を押した</li>
+    </ul>
+  </div>
+  </div>
+</section>
+
 </main>
 
 <div id="modalRoot"></div>
@@ -594,10 +780,17 @@ function dowOf(ds){var a=ds.split("-").map(Number);return new Date(Date.UTC(a[0]
 
 function todayStr(){return tokyoDateStr(new Date())}
 function recordOf(empId,date){return state.records.find(function(r){return r.employeeId===empId&&r.workDate===date})}
-function statusOf(rec){if(!rec||rec.clockInAt==null)return"off";if(rec.clockOutAt!=null)return"done";if(rec.breakStartAt!=null)return"break";return"working"}
-var STATUS_LABEL={off:"未出勤",working:"勤務中",break:"休憩中",done:"退勤済"};
-function liveBreak(rec,now){return rec.breakMinutes+(rec.breakStartAt!=null?Math.max(0,Math.round((now-rec.breakStartAt)/60000)):0)}
-function workMinutes(rec,now){if(!rec||rec.clockInAt==null)return null;var end=rec.clockOutAt!=null?rec.clockOutAt:now;return Math.max(0,Math.round((end-rec.clockInAt)/60000)-liveBreak(rec,now))}
+function statusOf(rec){if(!rec||rec.clockInAt==null)return"off";if(rec.clockOutAt!=null)return"done";return"working"}
+var STATUS_LABEL={off:"未出勤",working:"勤務中",done:"退勤済"};
+/* 休憩時間は打刻せず、出勤から退勤までの時間で自動判定する。
+   6時間未満：0分／6時間以上8時間未満：45分／8時間以上：60分 */
+function autoBreakMinutes(clockInAt,clockOutAt){
+  if(clockInAt==null||clockOutAt==null)return 0;
+  var elapsed=clockOutAt-clockInAt;
+  if(elapsed>=8*60*60000)return 60;
+  if(elapsed>=6*60*60000)return 45;
+  return 0;
+}
 function completedMinutes(rec){if(!rec||rec.clockInAt==null||rec.clockOutAt==null)return null;return Math.max(0,Math.round((rec.clockOutAt-rec.clockInAt)/60000)-rec.breakMinutes)}
 
 /* ===== Supabase 同期（接続時のみ） ===== */
@@ -606,7 +799,7 @@ function setConn(on,msg){
   $("connLabel").textContent=msg;
   $("connStatus").textContent="現在："+msg;
 }
-function mapRow(r){return{id:r.id,employeeId:r.employee_id,workDate:r.work_date,clockInAt:r.clock_in_at,clockOutAt:r.clock_out_at,breakStartAt:r.break_start_at,breakMinutes:r.break_minutes||0,startReport:r.start_report||"",endReport:r.end_report||"",workLocation:r.work_location||"",note:r.note||"",startFileName:r.start_file_name||"",startFilePath:r.start_file_path||"",endFileName:r.end_file_name||"",endFilePath:r.end_file_path||""}}
+function mapRow(r){return{id:r.id,employeeId:r.employee_id,workDate:r.work_date,clockInAt:r.clock_in_at,clockOutAt:r.clock_out_at,breakStartAt:null,breakMinutes:r.break_minutes||0,startReport:r.start_report||"",endReport:r.end_report||"",workLocation:r.work_location||"",note:r.note||"",startFileName:r.start_file_name||"",startFilePath:r.start_file_path||"",endFileName:r.end_file_name||"",endFilePath:r.end_file_path||""}}
 function mapSchedule(r){return{id:r.id,employeeId:r.employee_id,planDate:r.plan_date,category:r.category||"出勤",startTime:r.start_time||"",endTime:r.end_time||"",memo:r.memo||""}}
 /* 予定は今日から2週間先（14日後）までを取得する。
    予定用のSQLが未実行でも打刻などの接続は止めず、予定タブ側で案内する。 */
@@ -760,11 +953,6 @@ async function punch(kind){
   try{
     if(kind==="clockIn"&&rec.clockInAt!=null&&rec.clockOutAt==null)throw new Error("すでに出勤済みです");
     if(kind==="clockOut"&&(rec.clockInAt==null||rec.clockOutAt!=null))throw new Error("出勤打刻がありません");
-    if(kind==="breakStart"){
-      if(rec.clockInAt==null||rec.clockOutAt!=null)throw new Error("勤務中ではありません");
-      if(rec.breakStartAt!=null)throw new Error("すでに休憩中です");
-    }
-    if(kind==="breakEnd"&&rec.breakStartAt==null)throw new Error("休憩中ではありません");
     var fileInput=kind==="clockIn"?$("inStartFile"):kind==="clockOut"?$("inEndFile"):null;
     var file=fileInput&&fileInput.files[0]?fileInput.files[0]:null;
     if(file)validateExcel(file);
@@ -795,12 +983,9 @@ async function punch(kind){
         if(rec.endFilePath)oldPaths.push(rec.endFilePath);
         rec.endFileName=uploaded.name;rec.endFilePath=uploaded.path;
       }
-      if(rec.breakStartAt!=null){rec.breakMinutes+=Math.max(0,Math.round((now-rec.breakStartAt)/60000));rec.breakStartAt=null}
+      rec.breakStartAt=null;
+      rec.breakMinutes=autoBreakMinutes(rec.clockInAt,now);
       rec.clockOutAt=now;
-    }else if(kind==="breakStart"){
-      rec.breakStartAt=now;
-    }else if(kind==="breakEnd"){
-      rec.breakMinutes+=Math.max(0,Math.round((now-rec.breakStartAt)/60000));rec.breakStartAt=null;
     }
     var pushed=await sbPushRecord(rec);
     if(pushed==="new"||pushed==="old")oldPaths.forEach(deleteReportFile);
@@ -812,8 +997,9 @@ async function punch(kind){
       attachWarn="共有データベースに保存できませんでした。通信環境を確認してください（この端末の表示にだけ記録されています）。";
     }
     var emp=state.employees.find(function(e){return e.id===empId});
-    var labels={clockIn:"出勤",clockOut:"退勤",breakStart:"休憩開始",breakEnd:"休憩終了"};
+    var labels={clockIn:"出勤",clockOut:"退勤"};
     var msg='<div class="success">'+esc(emp?emp.name:"")+"さんの「"+labels[kind]+"」を記録しました"
+      +(kind==="clockOut"?"。休憩時間は自動で適用されました":"")
       +(attachOkName?"。添付ファイル「"+esc(attachOkName)+"」も保存しました":"")
       +((pushed==="new"||pushed==="old")?"（共有データベースに保存済み）":"")+"</div>";
     if(attachWarn)msg+='<div class="warnbox">'+esc(attachWarn)+"</div>";
@@ -866,11 +1052,7 @@ function renderPunch(){
   }
   $("btnIn").textContent=st==="done"?"再出勤":"出勤";
   $("btnIn").disabled=!(st==="off"||st==="done");
-  $("btnOut").disabled=!(st==="working"||st==="break");
-  var bb=$("btnBreak");
-  bb.textContent=st==="break"?"休憩終了":"休憩開始";
-  bb.disabled=!(st==="working"||st==="break");
-  bb.onclick=function(){punch(st==="break"?"breakEnd":"breakStart")};
+  $("btnOut").disabled=st!=="working";
   /* 本日の状況 */
   $("todayList").innerHTML=state.employees.map(function(e){
     var r=recordOf(e.id,date), s=statusOf(r);
@@ -1120,7 +1302,7 @@ function openEditor(recId){
   '<h2 style="margin-top:0">'+esc(emp?emp.name:"")+" さん ・ "+r.workDate+"（"+weekdayJa(r.workDate)+'）</h2>'+
   '<div class="grid2"><label>出勤時刻<input type="time" id="edIn" value="'+fmtTimeInput(r.clockInAt)+'"></label>'+
   '<label>退勤時刻<input type="time" id="edOut" value="'+fmtTimeInput(r.clockOutAt)+'"></label></div>'+
-  '<label style="margin-top:10px">休憩（分）<input type="number" id="edBreak" value="'+r.breakMinutes+'"></label>'+
+  '<div class="notice" style="margin-top:12px" id="edBreakInfo"></div>'+
   '<label style="margin-top:10px">勤務場所<input type="text" id="edLoc" value="'+esc(r.workLocation)+'"></label>'+
   '<label style="margin-top:10px">出勤時日報<textarea id="edStart" rows="3">'+esc(r.startReport)+'</textarea></label>'+
   fileBlock("Start","出勤時日報",r.startFileName,r.startFilePath)+
@@ -1131,6 +1313,24 @@ function openEditor(recId){
   '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-outline" style="flex:1" id="edCancel">キャンセル</button><button class="btn btn-accent" style="flex:1" id="edSave">保存する</button></div>'+
   '<div id="edDelBox"><button id="edDel" style="width:100%;background:none;border:0;color:var(--stamp);font-weight:700;cursor:pointer;margin-top:10px;min-height:40px">この記録を削除</button></div>'+
   "</div></div>";
+  function updateBreakInfo(){
+    var ci=$("edIn").value, co=$("edOut").value;
+    var base=Date.parse(r.workDate+"T00:00:00+09:00");
+    var toMs=function(v){if(!v)return null;var a=v.split(":").map(Number);return base+(a[0]*60+a[1])*60000};
+    var nIn=toMs(ci), nOut=toMs(co), txt;
+    if(nIn==null||nOut==null){
+      txt="休憩時間：出勤・退勤の両方が入力されると自動計算されます（6時間未満：0分／6時間以上8時間未満：45分／8時間以上：60分）。";
+    }else if(ci===fmtTimeInput(r.clockInAt)&&co===fmtTimeInput(r.clockOutAt)){
+      txt="休憩時間："+fmtDur(r.breakMinutes)+"（記録済みの値です。出勤・退勤時刻を変更すると自動計算に切り替わります）";
+    }else{
+      var bm=autoBreakMinutes(nIn,nOut);
+      txt="休憩時間："+fmtDur(bm)+"（自動計算）・実働："+fmtDur(Math.max(0,Math.round((nOut-nIn)/60000)-bm));
+    }
+    $("edBreakInfo").textContent=txt;
+  }
+  $("edIn").addEventListener("input",updateBreakInfo);
+  $("edOut").addEventListener("input",updateBreakInfo);
+  updateBreakInfo();
   if($("edStartRemove"))$("edStartRemove").onclick=function(){
     removeStart=!removeStart;
     $("edStartRemoveMsg").textContent=removeStart?"削除予定（保存で反映されます）":"";
@@ -1153,19 +1353,21 @@ function openEditor(recId){
     try{if(sFile)validateExcel(sFile);if(eFile)validateExcel(eFile)}
     catch(e){$("edErr").textContent=e.message;return}
     if((sFile||eFile)&&!state.sb){$("edErr").textContent="共有データベースに接続できていないため、添付ファイルは保存できません";return}
-    var orig={sfN:r.startFileName||"",sfP:r.startFilePath||"",efN:r.endFileName||"",efP:r.endFilePath||""};
+    var orig={sfN:r.startFileName||"",sfP:r.startFilePath||"",efN:r.endFileName||"",efP:r.endFilePath||"",inAt:r.clockInAt,outAt:r.clockOutAt,breakMin:r.breakMinutes};
     var uploadedPaths=[];
     try{
       var newStart=null,newEnd=null;
       if(sFile){newStart=await uploadReportFile(sFile,r.workDate,r.employeeId,"start");uploadedPaths.push(newStart.path)}
       if(eFile){newEnd=await uploadReportFile(eFile,r.workDate,r.employeeId,"end");uploadedPaths.push(newEnd.path)}
-      r.clockInAt=nIn;r.clockOutAt=nOut;r.breakMinutes=Math.max(0,Number($("edBreak").value||0));
+      var timesChanged=(ci!==fmtTimeInput(r.clockInAt)||co!==fmtTimeInput(r.clockOutAt));
+      r.breakMinutes=(nIn!=null&&nOut!=null)?(timesChanged?autoBreakMinutes(nIn,nOut):r.breakMinutes):0;
+      r.clockInAt=nIn;r.clockOutAt=nOut;
       r.workLocation=$("edLoc").value.trim();r.startReport=$("edStart").value.trim();r.endReport=$("edEnd").value.trim();r.note=$("edNote").value.trim();
       if(newStart){r.startFileName=newStart.name;r.startFilePath=newStart.path}
       else if(removeStart){r.startFileName="";r.startFilePath=""}
       if(newEnd){r.endFileName=newEnd.name;r.endFilePath=newEnd.path}
       else if(removeEnd){r.endFileName="";r.endFilePath=""}
-      if(nIn==null||nOut!=null)r.breakStartAt=null;
+      r.breakStartAt=null;
       var fileChanged=(r.startFileName!==orig.sfN||r.startFilePath!==orig.sfP||r.endFileName!==orig.efN||r.endFilePath!==orig.efP);
       if(state.sb){
         var args={p_pw:state.reportPw,p_id:r.id,p_clock_in_at:r.clockInAt,p_clock_out_at:r.clockOutAt,p_break_start_at:r.breakStartAt,p_break_minutes:r.breakMinutes,p_start_report:r.startReport,p_end_report:r.endReport,p_work_location:r.workLocation,p_note:r.note};
@@ -1185,6 +1387,7 @@ function openEditor(recId){
     }catch(e){
       uploadedPaths.forEach(deleteReportFile);
       r.startFileName=orig.sfN;r.startFilePath=orig.sfP;r.endFileName=orig.efN;r.endFilePath=orig.efP;
+      r.clockInAt=orig.inAt;r.clockOutAt=orig.outAt;r.breakMinutes=orig.breakMin;
       $("edErr").textContent=e.message==="save-failed"
         ?"保存できませんでした（パスワード照合に失敗したか、接続が切れています）"
         :"添付ファイルを保存できませんでした（"+(e.message||e)+"）。「共有設定」タブの更新SQLを実行済みか確認してください。";
@@ -1457,6 +1660,11 @@ $("copySql").addEventListener("click",function(){
   var t=$("sqlText").textContent;
   if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){$("copyMsg").textContent="コピーしました"});
 });
+$("manualDownload").addEventListener("click",function(){
+  var text=$("manualBody").innerText;
+  var url=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));
+  var a=document.createElement("a");a.href=url;a.download="勤怠管理アプリ_操作マニュアル.txt";a.click();URL.revokeObjectURL(url);
+});
 $("sbConnect").addEventListener("click",function(){
   var url=$("sbUrl").value.trim(),key=$("sbKey").value.trim();
   if(!url||!key){$("sbErr").textContent="URLとキーの両方を入力してください";return}
@@ -1489,7 +1697,7 @@ $("importJson").addEventListener("change",function(){
       state.schedules=Array.isArray(d.schedules)?d.schedules:[];
       state.nextSchedId=Math.max.apply(null,state.schedules.map(function(x){return x.id||0}).concat([0]))+1;
       schedLoadedKey=null;
-      state.records.forEach(function(r){r.startFileName=r.startFileName||"";r.startFilePath=r.startFilePath||"";r.endFileName=r.endFileName||"";r.endFilePath=r.endFilePath||""});
+      state.records.forEach(function(r){r.breakStartAt=null;r.breakMinutes=r.breakMinutes||0;r.startFileName=r.startFileName||"";r.startFilePath=r.startFilePath||"";r.endFileName=r.endFileName||"";r.endFilePath=r.endFilePath||""});
       state.nextEmpId=Math.max.apply(null,state.employees.map(function(x){return x.id}).concat([0]))+1;
       state.nextRecId=Math.max.apply(null,state.records.map(function(x){return x.id}).concat([0]))+1;
       state.selectedId=state.employees[0]?state.employees[0].id:1;
