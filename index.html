@@ -33,7 +33,7 @@ textarea{min-height:44px}
 .dot.off{background:var(--warn)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
 .tab{flex:1;min-width:0;border:0;border-radius:999px;padding:10px 4px;font-weight:700;font-size:14px;background:transparent;color:var(--dim);cursor:pointer;white-space:nowrap}
-@media(max-width:480px){.tab{font-size:12.5px}}
+@media(max-width:480px){.tab{font-size:11px;letter-spacing:-.03em;padding:10px 0}}
 .tab.active{background:var(--accent);color:var(--accent-text)}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
 .clock{text-align:center;padding:28px 0 8px}
@@ -84,6 +84,35 @@ pre.sql{background:#111827;color:#e5e7eb;border-radius:12px;padding:16px;overflo
 .view{display:none}.view.active{display:block}
 a{color:var(--accent);font-weight:700}
 .small{font-size:13px;color:var(--dim)}
+/* 予定カレンダー */
+:root{--cat-work:#1d3a5f;--cat-off:#1a7f4b;--cat-trip:#c8402e;--cat-home:#0f766e;--cat-other:#b7791f}
+@media (prefers-color-scheme:dark){:root{--cat-work:#7ea6d8;--cat-off:#4cc38a;--cat-trip:#e0684f;--cat-home:#2dd4bf;--cat-other:#e0a83e}}
+.cat-badge{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;color:#fff;white-space:nowrap}
+@media (prefers-color-scheme:dark){.cat-badge{color:#0f172a}}
+.cat-work{background:var(--cat-work)} .cat-off{background:var(--cat-off)} .cat-trip{background:var(--cat-trip)} .cat-home{background:var(--cat-home)} .cat-other{background:var(--cat-other)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12.5px;font-weight:700;color:var(--dim)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.cal-head,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal-head{margin-top:14px;text-align:center;font-size:12.5px;font-weight:700;color:var(--dim)}
+.cal-head .sun{color:var(--stamp)} .cal-head .sat{color:var(--accent)}
+.cal-grid{margin-top:6px}
+.cal-cell{border:1.5px solid var(--border);background:var(--surface);border-radius:10px;padding:6px 4px;min-height:78px;text-align:left;cursor:pointer;color:var(--text);display:flex;flex-direction:column;gap:1px}
+.cal-cell.blank{border:0;background:transparent;cursor:default;min-height:0}
+.cal-cell.selected{border-color:var(--accent);box-shadow:0 0 0 1.5px var(--accent)}
+.cal-cell .dnum{font-size:15px;font-weight:900;line-height:1.2}
+.cal-cell.sun .dnum{color:var(--stamp)} .cal-cell.sat .dnum{color:var(--accent)}
+.cal-cell .today-mark{display:block;font-size:10px;font-weight:900;color:var(--stamp);line-height:1.2}
+.cal-cell .csum{font-size:10.5px;line-height:1.45;color:var(--dim);font-weight:700;word-break:break-all}
+.cal-cell .csum b{color:var(--text)}
+@media(max-width:480px){.cal-cell{min-height:68px;padding:5px 3px}.cal-cell .dnum{font-size:14px}.cal-cell .csum{font-size:10px}}
+.cat-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.cat-btn{border:2px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;cursor:pointer;min-height:44px}
+.cat-btn.active{color:#fff}
+@media (prefers-color-scheme:dark){.cat-btn.active{color:#0f172a}}
+.cat-btn.active.cat-work{border-color:var(--cat-work);background:var(--cat-work)} .cat-btn.active.cat-off{border-color:var(--cat-off);background:var(--cat-off)}
+.cat-btn.active.cat-trip{border-color:var(--cat-trip);background:var(--cat-trip)} .cat-btn.active.cat-home{border-color:var(--cat-home);background:var(--cat-home)}
+.cat-btn.active.cat-other{border-color:var(--cat-other);background:var(--cat-other)}
 </style>
 </head>
 <body>
@@ -91,6 +120,7 @@ a{color:var(--accent);font-weight:700}
   <div class="conn-badge"><span class="dot off" id="connDot"></span><span id="connLabel">共有データベースに接続しています…</span></div>
   <nav class="tabs" aria-label="画面切り替え">
     <button class="tab active" data-tab="punch">打刻</button>
+    <button class="tab" data-tab="schedule">予定</button>
     <button class="tab" data-tab="month">月次レポート</button>
     <button class="tab" data-tab="employees">従業員</button>
     <button class="tab" data-tab="share">共有設定</button>
@@ -108,6 +138,7 @@ a{color:var(--accent);font-weight:700}
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
       <strong style="font-size:18px" id="selName">—</strong><span id="selBadge"></span>
     </div>
+    <p class="small" id="selSchedule" style="margin:6px 0 0"></p>
 
     <div id="formOff">
       <div style="margin-top:14px"><label>勤務場所<input type="text" id="inLoc" placeholder="例：本社、在宅、客先"></label></div>
@@ -135,6 +166,52 @@ a{color:var(--accent);font-weight:700}
 
   <h2>本日の勤務状況</h2>
   <ul class="list" id="todayList"></ul>
+</section>
+
+<!-- ============ 予定カレンダー ============ -->
+<section id="view-schedule" class="view">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:20px">
+    <div>
+      <h2 style="margin-top:0;font-size:20px">予定カレンダー</h2>
+      <p class="small" id="schedRange" style="margin:2px 0 0"></p>
+    </div>
+    <button class="btn btn-outline" id="schedRefresh" style="flex-shrink:0">最新の予定に更新</button>
+  </div>
+  <p class="small" style="margin:8px 0 0">各自が自分の名前を選んで予定を登録し、登録した予定は全員に表示されます。日付を押すと、その日の全員の予定が見られます。</p>
+  <div class="warnbox" id="schedSetup" style="display:none">
+    予定機能を使うには、Supabase側の設定がまだ必要です。「共有設定」タブの更新SQLをSupabaseのSQL Editorで1回実行してください（予定用の表が追加されます。打刻などの既存機能には影響しません）。
+    <div style="margin-top:8px"><button class="btn btn-accent" id="schedGotoShare" type="button">共有設定タブを開く</button></div>
+  </div>
+  <div class="warnbox" id="schedLocal" style="display:none">共有データベースに接続できていないため、ここで登録した予定はこの端末の表示にだけ残り、全員には共有されません。接続を確認してから登録してください。</div>
+  <div class="legend" aria-label="区分の色">
+    <span><i class="cat-work"></i>出勤</span><span><i class="cat-off"></i>休み</span><span><i class="cat-trip"></i>出張</span><span><i class="cat-home"></i>在宅</span><span><i class="cat-other"></i>その他</span>
+  </div>
+  <div class="cal-head" aria-hidden="true"><span class="sun">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="sat">土</span></div>
+  <div class="cal-grid" id="calGrid"></div>
+
+  <div class="card" style="margin-top:18px" id="schedFormCard">
+    <h3 style="color:var(--text);font-size:15px" id="schedFormTitle">予定を登録</h3>
+    <label style="margin-top:12px">登録する人<select id="schedEmp"></select></label>
+    <label style="margin-top:12px">区分</label>
+    <div class="cat-btns" id="schedCats" role="group" aria-label="区分"></div>
+    <div class="grid2" style="margin-top:12px">
+      <label>開始時刻（任意）<input type="time" id="schedStart"></label>
+      <label>終了時刻（任意）<input type="time" id="schedEnd"></label>
+    </div>
+    <label style="margin-top:12px">メモ（任意）<input type="text" id="schedMemo" maxlength="200" placeholder="例：午前は客先訪問、午後は在宅"></label>
+    <p class="err" id="schedErr"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-accent" id="schedSave" style="flex:1;min-width:160px">予定を登録する</button>
+      <button class="btn btn-outline" id="schedDelete" style="color:var(--stamp);display:none">この日の予定を削除</button>
+    </div>
+    <div id="schedDelBox"></div>
+    <div id="schedMsg" style="margin-top:12px"></div>
+    <p class="small" style="margin:10px 0 0">1人1日1件まで登録できます。同じ日の予定を変えたいときは、内容を直して「予定を更新する」を押してください。</p>
+  </div>
+
+  <h2 id="schedDayTitle">その日の予定</h2>
+  <ul class="list" id="schedDayList"></ul>
+  <p class="small" id="schedUnregistered" style="margin-top:10px"></p>
 </section>
 
 <!-- ============ 月次レポート ============ -->
@@ -191,7 +268,7 @@ a{color:var(--accent);font-weight:700}
 
   <div class="card" style="margin-top:16px">
     <h2 style="margin-top:0">テーブル作成用SQL</h2>
-    <p class="small">Supabaseの「SQL Editor」に下のSQLを貼り付けて「Run」を1回押してください（テーブル作成・読み書き用の関数の用意・月次レポートのパスワード設定・日報へのExcel添付用ストレージの作成まで含まれていて、何度実行してもエラーにならない形になっています）。<strong>日報へのExcel添付を使うには、この更新SQLの実行が必要です。</strong>すでに月次レポートのパスワードを設定済みの方は、<strong>SQLを一切書き換えず、そのまま貼り付けて実行してください</strong>（パスワードは変わりません）。初めて実行する場合のみ、SQL内の <span class="mono">v_password text := '【パスワード】';</span> の【パスワード】の部分だけをお使いの月次レポート用パスワードに書き換えてから実行してください。<strong>SQL内の sha256 は関数名です。パスワードに書き換えないでください</strong>（書き換えると「function … does not exist」というエラーになります）。以前あったパスワード変更用の行は、取り違え防止のため削除しました。テーブルへの直接アクセスは閉じられていて、月次レポートのデータはパスワード照合を通ったときだけデータベース側から返されます。このページにはパスワードもハッシュも保存されません。添付ファイルは非公開ストレージに保存され、アプリから発行する期限付きリンクでのみダウンロードできます。</p>
+    <p class="small">Supabaseの「SQL Editor」に下のSQLを貼り付けて「Run」を1回押してください（テーブル作成・読み書き用の関数の用意・月次レポートのパスワード設定・日報へのExcel添付用ストレージの作成まで含まれていて、何度実行してもエラーにならない形になっています）。<strong>日報へのExcel添付と予定カレンダーを使うには、この更新SQLの実行が必要です</strong>（予定カレンダーは予定用の表 schedules と読み書き用の関数が追加されます）。すでに月次レポートのパスワードを設定済みの方は、<strong>SQLを一切書き換えず、そのまま貼り付けて実行してください</strong>（パスワードは変わりません）。初めて実行する場合のみ、SQL内の <span class="mono">v_password text := '【パスワード】';</span> の【パスワード】の部分だけをお使いの月次レポート用パスワードに書き換えてから実行してください。<strong>SQL内の sha256 は関数名です。パスワードに書き換えないでください</strong>（書き換えると「function … does not exist」というエラーになります）。以前あったパスワード変更用の行は、取り違え防止のため削除しました。テーブルへの直接アクセスは閉じられていて、月次レポートのデータはパスワード照合を通ったときだけデータベース側から返されます。このページにはパスワードもハッシュも保存されません。添付ファイルは非公開ストレージに保存され、アプリから発行する期限付きリンクでのみダウンロードできます。</p>
     <p style="font-weight:700;margin-bottom:6px">SQL（コピーして使ってください）</p>
     <pre class="sql" id="sqlText">-- 【重要】すでに月次レポートのパスワードを設定済みの方は、
 -- このSQLを一切書き換えず、そのまま貼り付けて「Run」を押してください。
@@ -223,15 +300,30 @@ create table if not exists app_settings (
   key text primary key,
   value text not null
 );
+-- 予定カレンダー（各自が登録し全員で見る。1人1日1件）
+create table if not exists schedules (
+  id bigint generated always as identity primary key,
+  employee_id bigint not null references employees(id) on delete cascade,
+  plan_date text not null check (plan_date ~ '^\d{4}-\d{2}-\d{2}$'),
+  category text not null default '出勤' check (category in ('出勤','休み','出張','在宅','その他')),
+  start_time text not null default '' check (start_time = '' or start_time ~ '^\d{2}:\d{2}$'),
+  end_time text not null default '' check (end_time = '' or end_time ~ '^\d{2}:\d{2}$'),
+  memo text not null default '',
+  updated_at bigint not null default 0,
+  unique(employee_id, plan_date)
+);
 
 -- テーブルへの直接アクセスは閉じ、読み書きは下の関数経由のみにする
 alter table employees enable row level security;
 alter table attendance enable row level security;
 alter table app_settings enable row level security;
+alter table schedules enable row level security;
 drop policy if exists "public access" on employees;
 drop policy if exists "public access" on attendance;
+drop policy if exists "public access" on schedules;
 revoke all on employees from anon, authenticated;
 revoke all on attendance from anon, authenticated;
+revoke all on schedules from anon, authenticated;
 
 -- 日報のExcel添付ファイル用ストレージ（非公開バケット。ダウンロードは期限付き署名URL経由のみ。
 -- 匿名ユーザーによるファイル削除は許可しない）
@@ -254,7 +346,7 @@ drop policy if exists "report files delete" on storage.objects;
 -- ★初めて設定する場合のみ、下の v_password の【パスワード】だけを自分のパスワードに書き換える
 do $$
 declare
-  v_password text := '【three8818】';
+  v_password text := '【パスワード】';
 begin
   if v_password &lt;&gt; '' and v_password &lt;&gt; '【' || 'パスワード' || '】' then
     insert into app_settings (key, value)
@@ -368,6 +460,36 @@ begin
   return found;
 end $$;
 
+-- 予定カレンダー用（パスワード不要。全員で見るため誰でも読み書きできる）
+create or replace function get_schedules(p_from text, p_to text)
+returns table(id bigint, employee_id bigint, plan_date text, category text, start_time text, end_time text, memo text, updated_at bigint)
+language sql security definer set search_path = public
+as $$ select id, employee_id, plan_date, category, start_time, end_time, memo, updated_at
+      from schedules
+      where plan_date &gt;= p_from and plan_date &lt;= p_to
+      order by plan_date, employee_id $$;
+
+create or replace function save_schedule(p_employee_id bigint, p_plan_date text, p_category text, p_start_time text, p_end_time text, p_memo text)
+returns table(id bigint, employee_id bigint, plan_date text, category text, start_time text, end_time text, memo text, updated_at bigint)
+language sql security definer set search_path = public
+as $$
+  insert into schedules(employee_id, plan_date, category, start_time, end_time, memo, updated_at)
+  values (p_employee_id, p_plan_date, coalesce(p_category, '出勤'), coalesce(p_start_time, ''), coalesce(p_end_time, ''), coalesce(p_memo, ''), (extract(epoch from now()) * 1000)::bigint)
+  on conflict (employee_id, plan_date) do update set
+    category = excluded.category, start_time = excluded.start_time,
+    end_time = excluded.end_time, memo = excluded.memo, updated_at = excluded.updated_at
+  returning id, employee_id, plan_date, category, start_time, end_time, memo, updated_at
+$$;
+
+create or replace function delete_schedule(p_employee_id bigint, p_plan_date text)
+returns boolean
+language plpgsql security definer set search_path = public
+as $$
+begin
+  delete from schedules where employee_id = p_employee_id and plan_date = p_plan_date;
+  return found;
+end $$;
+
 grant execute on function list_employees() to anon, authenticated;
 grant execute on function add_employee(text, text) to anon, authenticated;
 grant execute on function update_employee(bigint, text, text) to anon, authenticated;
@@ -378,7 +500,10 @@ grant execute on function check_report_password(text) to anon, authenticated;
 grant execute on function get_month_report(text, text) to anon, authenticated;
 grant execute on function get_all_records(text) to anon, authenticated;
 grant execute on function update_record(text, bigint, bigint, bigint, bigint, int, text, text, text, text, text, text, text, text) to anon, authenticated;
-grant execute on function delete_record(text, bigint) to anon, authenticated;</pre>
+grant execute on function delete_record(text, bigint) to anon, authenticated;
+grant execute on function get_schedules(text, text) to anon, authenticated;
+grant execute on function save_schedule(bigint, text, text, text, text, text) to anon, authenticated;
+grant execute on function delete_schedule(bigint, text) to anon, authenticated;</pre>
     <button class="btn btn-outline" id="copySql">SQLをコピー</button>
     <span class="small" id="copyMsg"></span>
   </div>
@@ -414,6 +539,7 @@ grant execute on function delete_record(text, bigint) to anon, authenticated;</p
       <li>打刻画面と「本日の勤務状況」では各個人の勤務時間（出勤・退勤時刻や実働時間）を表示せず、「勤務中」「休憩中」などの状態のみを表示します。出勤・退勤時刻、休憩、実働時間は月次レポート（パスワード必須）に表示されます。</li>
       <li>出勤時日報・退勤時日報にExcelファイル（.xlsx/.xls/.xlsm、10MBまで）を添付できます。添付ファイルは「本日の勤務状況」と月次レポートからダウンロードでき、月次レポートの「修正」から差し替え・削除もできます。添付を使うには、上の更新SQLをSupabaseで1回実行してください。差し替え・削除した旧ファイルはストレージに残るため、容量が気になる場合はSupabaseの管理画面（Storage）から削除してください。</li>
       <li>打刻・勤務場所・休憩・月次集計・CSV出力・記録の修正／削除・従業員の追加／編集／削除は従来どおりです。</li>
+      <li>「予定」タブで、今日から2週間先までの予定をカレンダー形式で登録・閲覧できます。各自が自分の名前を選んで区分（出勤／休み／出張／在宅／その他）・時間帯（任意）・メモ（任意）を登録し、登録した予定は全員に表示されます（1人1日1件。同じ日は上書き更新できます）。予定を使うには、上の更新SQLをSupabaseで1回実行してください。実行前は予定タブにその旨が表示され、打刻などの既存機能はそのまま使えます。</li>
       <li>容量対策として、月次レポートの「添付ファイルの月次アーカイブ」から、その月のExcel添付を勤怠CSV・ファイル一覧と一緒にZIPでまとめてダウンロードできます。ZIPをDropboxに移して確認したあと、Supabaseの管理画面（Storage → report-files）で対象月のフォルダを削除すると保管容量を空けられます（削除後はアプリの添付リンクからダウンロードできなくなります）。</li>
       <li>月次レポートのパスワードは、上のSQLを実行するときに設定したものを使います。照合はデータベース側で行われ、レポートのデータは照合が通るまでこのページに読み込まれません。</li>
     </ul>
@@ -445,7 +571,9 @@ var state={
   records:[], /* {id,employeeId,workDate,clockInAt,clockOutAt,breakStartAt,breakMinutes,startReport,endReport,workLocation,note} */
   nextEmpId:16, nextRecId:1,
   selectedId:1, unlocked:false, reportPw:"", month:null, filterId:"all",
-  sb:null, sbUrl:"", sbKey:""
+  sb:null, sbUrl:"", sbKey:"",
+  schedules:[], /* {id,employeeId,planDate,category,startTime,endTime,memo} */
+  schedDate:null, schedCategory:"出勤", scheduleReady:null, nextSchedId:1
 };
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -460,6 +588,9 @@ function weekdayJa(ds){var a=ds.split("-").map(Number);return"日月火水木金
 function fmtDur(min){var h=Math.floor(min/60),m=min%60;if(h===0)return m+"分";return m===0?h+"時間":h+"時間"+m+"分"}
 function shiftMonth(month,delta){var a=month.split("-").map(Number);var d=new Date(Date.UTC(a[0],a[1]-1+delta,1));return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")}
 function monthLabel(m){var a=m.split("-");return a[0]+"年"+Number(a[1])+"月"}
+function addDaysStr(ds,n){var a=ds.split("-").map(Number);var d=new Date(Date.UTC(a[0],a[1]-1,a[2]+n));return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0")}
+function fmtDateLabel(ds){var a=ds.split("-").map(Number);return a[1]+"月"+a[2]+"日（"+weekdayJa(ds)+"）"}
+function dowOf(ds){var a=ds.split("-").map(Number);return new Date(Date.UTC(a[0],a[1]-1,a[2])).getUTCDay()}
 
 function todayStr(){return tokyoDateStr(new Date())}
 function recordOf(empId,date){return state.records.find(function(r){return r.employeeId===empId&&r.workDate===date})}
@@ -476,6 +607,25 @@ function setConn(on,msg){
   $("connStatus").textContent="現在："+msg;
 }
 function mapRow(r){return{id:r.id,employeeId:r.employee_id,workDate:r.work_date,clockInAt:r.clock_in_at,clockOutAt:r.clock_out_at,breakStartAt:r.break_start_at,breakMinutes:r.break_minutes||0,startReport:r.start_report||"",endReport:r.end_report||"",workLocation:r.work_location||"",note:r.note||"",startFileName:r.start_file_name||"",startFilePath:r.start_file_path||"",endFileName:r.end_file_name||"",endFilePath:r.end_file_path||""}}
+function mapSchedule(r){return{id:r.id,employeeId:r.employee_id,planDate:r.plan_date,category:r.category||"出勤",startTime:r.start_time||"",endTime:r.end_time||"",memo:r.memo||""}}
+/* 予定は今日から2週間先（14日後）までを取得する。
+   予定用のSQLが未実行でも打刻などの接続は止めず、予定タブ側で案内する。 */
+async function fetchSchedules(){
+  if(!state.sb){state.scheduleReady=null;return false}
+  var from=todayStr(), to=addDaysStr(from,14);
+  try{
+    var res=await state.sb.rpc("get_schedules",{p_from:from,p_to:to});
+    if(res.error)throw res.error;
+    state.schedules=(res.data||[]).map(mapSchedule);
+    state.nextSchedId=Math.max.apply(null,state.schedules.map(function(x){return x.id}).concat([0]))+1;
+    state.scheduleReady=true;
+    return true;
+  }catch(e){
+    console.warn(e);
+    state.scheduleReady=false;
+    return false;
+  }
+}
 /* 接続時はテーブルへ直接アクセスせず、Supabase側の関数（RPC）経由でのみ読み書きする。
    起動時に読み込むのは従業員名簿と「本日分」だけ。月次レポートのデータは
    パスワード照合を通った後、その月分だけを関数経由で取得する。 */
@@ -489,6 +639,7 @@ async function sbPull(){
   var td=todayStr();
   state.records=state.records.filter(function(r){return r.workDate!==td}).concat((t.data||[]).map(mapRow));
   state.nextRecId=Math.max.apply(null,state.records.map(function(x){return x.id}).concat([0]))+1;
+  await fetchSchedules();
 }
 async function sbPushRecord(rec){
   /* 戻り値："new"=添付情報込みで保存 / "old"=旧形式で保存（更新SQL未実行、添付情報は保存されない）
@@ -535,7 +686,8 @@ async function connectSupabase(url,key,silent){
     return true;
   }catch(err){
     if(!silent)$("sbErr").textContent=err.message||String(err);
-    state.sb=null;setConn(false,"共有データベース未接続 — この端末内モードで動作中");
+    state.sb=null;state.scheduleReady=null;setConn(false,"共有データベース未接続 — この端末内モードで動作中");
+    renderSchedule();
     return false;
   }
 }
@@ -692,6 +844,16 @@ function renderPunch(){
   var rec=recordOf(sel.id,date), st=statusOf(rec);
   $("selName").textContent=sel.name+" さん";
   $("selBadge").innerHTML='<span class="badge '+st+'">'+STATUS_LABEL[st]+"</span>";
+  var todayPlan=scheduleOf(sel.id,date);
+  if(state.sb&&state.scheduleReady===false){
+    $("selSchedule").textContent="";
+  }else if(todayPlan){
+    $("selSchedule").innerHTML="本日の予定："+'<span class="cat-badge '+catClass(todayPlan.category)+'">'+esc(todayPlan.category)+"</span>"
+      +(schedTimeLabel(todayPlan)?' <span class="mono">'+esc(schedTimeLabel(todayPlan))+"</span>":"")
+      +(todayPlan.memo?" "+esc(todayPlan.memo):"");
+  }else{
+    $("selSchedule").textContent="本日の予定：未登録（「予定」タブから登録できます）";
+  }
   var off=(st==="off"||st==="done");
   $("formOff").style.display=off?"block":"none";
   $("formWorking").style.display=off?"none":"block";
@@ -730,6 +892,168 @@ function syncDrafts(){
   $("inEnd").value=rec?rec.endReport:"";
   $("inStartFile").value="";$("inEndFile").value="";
   draftEmpId=state.selectedId;
+}
+
+/* ===== 予定カレンダー（今日から2週間先まで・各自登録・全員閲覧） ===== */
+var SCHED_CATS=["出勤","休み","出張","在宅","その他"];
+var CAT_CLASS={"出勤":"cat-work","休み":"cat-off","出張":"cat-trip","在宅":"cat-home","その他":"cat-other"};
+function catClass(c){return CAT_CLASS[c]||"cat-other"}
+function scheduleOf(empId,date){return state.schedules.find(function(s){return s.employeeId===empId&&s.planDate===date})}
+function schedTimeLabel(s){
+  if(s.startTime&&s.endTime)return s.startTime+"〜"+s.endTime;
+  if(s.startTime)return s.startTime+"〜";
+  if(s.endTime)return "〜"+s.endTime;
+  return "";
+}
+var schedLoadedKey=null, schedBusy=false;
+function renderSchedule(){
+  var from=todayStr(), to=addDaysStr(from,14);
+  if(!state.schedDate||state.schedDate<from||state.schedDate>to)state.schedDate=from;
+  var setupNeeded=!!state.sb&&state.scheduleReady===false;
+  $("schedRange").textContent="今日から2週間先まで（"+fmtDateLabel(from)+"〜"+fmtDateLabel(to)+"）";
+  $("schedSetup").style.display=setupNeeded?"block":"none";
+  $("schedLocal").style.display=!state.sb?"block":"none";
+  /* カレンダー（曜日列に合わせて先頭に空きセル） */
+  var cells="";
+  for(var b=0;b<dowOf(from);b++)cells+='<div class="cal-cell blank" aria-hidden="true"></div>';
+  for(var i=0;i<=14;i++){
+    var ds=addDaysStr(from,i), dow=dowOf(ds);
+    var dayPlans=state.schedules.filter(function(s){return s.planDate===ds});
+    var counts={};dayPlans.forEach(function(s){counts[s.category]=(counts[s.category]||0)+1});
+    var lines=[];
+    if(dayPlans.length)lines.push("<b>"+dayPlans.length+"人</b>登録");
+    SCHED_CATS.slice(1).forEach(function(c){if(counts[c])lines.push(c+counts[c])});
+    if(dayPlans.length&&counts["出勤"]===dayPlans.length){
+      lines.push(dayPlans.length===state.employees.length?"全員出勤":"出勤"+counts["出勤"]+"人");
+    }
+    cells+='<button type="button" class="cal-cell'+(ds===state.schedDate?" selected":"")+(dow===0?" sun":dow===6?" sat":"")+'" data-sched-date="'+ds+'" aria-pressed="'+(ds===state.schedDate)+'" aria-label="'+fmtDateLabel(ds)+" 予定"+dayPlans.length+'人">'
+      +'<span class="dnum">'+Number(ds.slice(8))+(ds===from?'<span class="today-mark">今日</span>':"")+"</span>"
+      +'<span class="csum">'+(lines.length?lines.join("<br>"):"未登録")+"</span></button>";
+  }
+  $("calGrid").innerHTML=cells;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-sched-date]"),function(btn){
+    btn.addEventListener("click",function(){
+      state.schedDate=btn.getAttribute("data-sched-date");
+      schedLoadedKey=null;$("schedMsg").innerHTML="";$("schedErr").textContent="";$("schedDelBox").innerHTML="";
+      renderSchedule();
+    });
+  });
+  /* 登録フォーム */
+  var sel=$("schedEmp");
+  sel.innerHTML=state.employees.map(function(e){return'<option value="'+e.id+'">'+esc(e.name)+(e.department?"（"+esc(e.department)+"）":"")+"</option>"}).join("");
+  if(state.employees.some(function(e){return e.id===state.selectedId}))sel.value=String(state.selectedId);
+  var empId=Number(sel.value||state.selectedId);
+  var emp=state.employees.find(function(e){return e.id===empId});
+  var existing=scheduleOf(empId,state.schedDate);
+  var key=empId+"|"+state.schedDate;
+  if(key!==schedLoadedKey){
+    state.schedCategory=existing?existing.category:"出勤";
+    $("schedStart").value=existing?existing.startTime:"";
+    $("schedEnd").value=existing?existing.endTime:"";
+    $("schedMemo").value=existing?existing.memo:"";
+    schedLoadedKey=key;
+  }
+  $("schedFormTitle").textContent=fmtDateLabel(state.schedDate)+"・"+(emp?emp.name:"")+"さんの予定";
+  $("schedCats").innerHTML=SCHED_CATS.map(function(c){
+    return '<button type="button" class="cat-btn '+catClass(c)+(c===state.schedCategory?" active":"")+'" data-sched-cat="'+c+'" aria-pressed="'+(c===state.schedCategory)+'">'+c+"</button>";
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-sched-cat]"),function(btn){
+    btn.addEventListener("click",function(){
+      state.schedCategory=btn.getAttribute("data-sched-cat");
+      Array.prototype.forEach.call(document.querySelectorAll("[data-sched-cat]"),function(x){
+        var on=x.getAttribute("data-sched-cat")===state.schedCategory;
+        x.classList.toggle("active",on);x.setAttribute("aria-pressed",String(on));
+      });
+    });
+  });
+  $("schedSave").textContent=existing?"予定を更新する":"予定を登録する";
+  $("schedDelete").style.display=existing?"inline-block":"none";
+  var disableForm=setupNeeded||schedBusy;
+  ["schedEmp","schedStart","schedEnd","schedMemo","schedSave","schedDelete"].forEach(function(id){$(id).disabled=disableForm});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-sched-cat]"),function(x){x.disabled=disableForm});
+  /* その日の全員の予定（従業員名簿の順） */
+  var plans=state.employees.map(function(e){return{e:e,s:scheduleOf(e.id,state.schedDate)}}).filter(function(x){return x.s});
+  $("schedDayTitle").textContent=fmtDateLabel(state.schedDate)+"の予定（"+plans.length+"人登録）";
+  $("schedDayList").innerHTML=plans.length?plans.map(function(x){
+    var time=schedTimeLabel(x.s);
+    return '<li><div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0">'
+      +'<strong style="font-size:14px">'+esc(x.e.name)+"</strong>"
+      +(x.e.department?' <span class="small">'+esc(x.e.department)+"</span>":"")
+      +(time?' <span class="mono small">'+esc(time)+"</span>":"")
+      +(x.s.memo?'<p style="font-size:12.5px;margin:2px 0 0;white-space:pre-wrap">'+esc(x.s.memo)+"</p>":"")
+      +'</div><span class="cat-badge '+catClass(x.s.category)+'">'+esc(x.s.category)+"</span>"
+      +(x.e.id===state.selectedId?'<button type="button" class="btn btn-outline" style="min-height:36px;padding:4px 14px;font-size:12px;flex-shrink:0" data-sched-edit="1">編集</button>':"")
+      +"</div></li>";
+  }).join(""):'<li class="small">この日の予定はまだ誰も登録していません。</li>';
+  Array.prototype.forEach.call(document.querySelectorAll("[data-sched-edit]"),function(btn){
+    btn.addEventListener("click",function(){$("schedFormCard").scrollIntoView({block:"start"})});
+  });
+  var unregistered=state.employees.filter(function(e){return!scheduleOf(e.id,state.schedDate)});
+  $("schedUnregistered").textContent=setupNeeded?""
+    :unregistered.length?"未登録（"+unregistered.length+"人）："+unregistered.map(function(e){return e.name}).join("、")
+    :"全員が登録済みです。";
+}
+async function saveSchedule(){
+  if(schedBusy)return;
+  $("schedErr").textContent="";
+  var empId=Number($("schedEmp").value||state.selectedId);
+  var date=state.schedDate, from=todayStr(), to=addDaysStr(from,14);
+  var start=$("schedStart").value, end=$("schedEnd").value, memo=$("schedMemo").value.trim();
+  if(!empId){$("schedErr").textContent="登録する人を選んでください";return}
+  if(date<from||date>to){$("schedErr").textContent="登録できるのは今日から2週間先までです";renderSchedule();return}
+  if(start&&end&&end<=start){$("schedErr").textContent="終了時刻は開始時刻より後にしてください";return}
+  if(state.sb&&state.scheduleReady===false){
+    $("schedErr").textContent="予定用の設定が未完了です。「共有設定」タブの更新SQLをSupabaseで1回実行してください。";
+    return;
+  }
+  var emp=state.employees.find(function(e){return e.id===empId});
+  var isUpdate=!!scheduleOf(empId,date);
+  schedBusy=true;renderSchedule();
+  try{
+    var saved;
+    if(state.sb){
+      var res=await state.sb.rpc("save_schedule",{p_employee_id:empId,p_plan_date:date,p_category:state.schedCategory,p_start_time:start,p_end_time:end,p_memo:memo});
+      if(res.error)throw res.error;
+      saved=res.data&&res.data[0]?mapSchedule(res.data[0]):{id:0,employeeId:empId,planDate:date,category:state.schedCategory,startTime:start,endTime:end,memo:memo};
+      state.scheduleReady=true;
+    }else{
+      var cur=scheduleOf(empId,date);
+      saved={id:cur?cur.id:state.nextSchedId++,employeeId:empId,planDate:date,category:state.schedCategory,startTime:start,endTime:end,memo:memo};
+    }
+    state.schedules=state.schedules.filter(function(s){return!(s.employeeId===empId&&s.planDate===date)}).concat([saved]);
+    schedBusy=false;
+    $("schedMsg").innerHTML='<div class="success">'+esc(emp?emp.name:"")+"さんの"+fmtDateLabel(date)+"の予定（"+esc(state.schedCategory)+"）を"+(isUpdate?"更新":"登録")+"しました"
+      +(state.sb?"。全員の画面に表示されます。":"（この端末の表示のみで、共有されていません）")+"</div>";
+    renderSchedule();renderPunch();
+  }catch(e){
+    console.warn(e);
+    schedBusy=false;
+    if(state.sb)state.scheduleReady=false;
+    $("schedErr").textContent="予定を保存できませんでした。「共有設定」タブの更新SQLを実行済みか、通信環境を確認してください。";
+    renderSchedule();
+  }
+}
+async function deleteSchedule(){
+  if(schedBusy)return;
+  var empId=Number($("schedEmp").value||state.selectedId), date=state.schedDate;
+  var emp=state.employees.find(function(e){return e.id===empId});
+  schedBusy=true;renderSchedule();
+  try{
+    if(state.sb){
+      var res=await state.sb.rpc("delete_schedule",{p_employee_id:empId,p_plan_date:date});
+      if(res.error)throw res.error;
+    }
+    state.schedules=state.schedules.filter(function(s){return!(s.employeeId===empId&&s.planDate===date)});
+    schedBusy=false;schedLoadedKey=null;
+    $("schedDelBox").innerHTML="";
+    $("schedMsg").innerHTML='<div class="success">'+esc(emp?emp.name:"")+"さんの"+fmtDateLabel(date)+"の予定を削除しました。</div>";
+    renderSchedule();renderPunch();
+  }catch(e){
+    console.warn(e);
+    schedBusy=false;
+    $("schedErr").textContent="予定を削除できませんでした。通信環境を確認してください。";
+    renderSchedule();
+  }
 }
 
 /* ===== 描画：月次 ===== */
@@ -1042,6 +1366,7 @@ function renderEmployees(){
         state.records.forEach(function(r){if(r.employeeId===id){if(r.startFilePath)filePaths.push(r.startFilePath);if(r.endFilePath)filePaths.push(r.endFilePath)}});
         state.employees=state.employees.filter(function(x){return x.id!==id});
         state.records=state.records.filter(function(r){return r.employeeId!==id});
+        state.schedules=state.schedules.filter(function(s){return s.employeeId!==id});
         filePaths.forEach(deleteReportFile);
         if(state.selectedId===id)state.selectedId=state.employees[0]?state.employees[0].id:1;
         if(state.sb){try{await state.sb.rpc("delete_employee",{p_id:id})}catch(err){}}
@@ -1051,7 +1376,7 @@ function renderEmployees(){
   });
 }
 
-function renderAll(){renderPunch();renderMonth();renderEmployees()}
+function renderAll(){renderPunch();renderSchedule();renderMonth();renderEmployees()}
 
 /* ===== イベント ===== */
 Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){
@@ -1060,10 +1385,40 @@ Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){
     t.classList.add("active");
     Array.prototype.forEach.call(document.querySelectorAll(".view"),function(v){v.classList.remove("active")});
     $("view-"+t.getAttribute("data-tab")).classList.add("active");
+    if(t.getAttribute("data-tab")==="schedule"){
+      /* 全員の最新予定を見られるよう、開くたびに取り直す */
+      renderSchedule();
+      fetchSchedules().then(function(){renderSchedule();renderPunch()});
+    }
   });
 });
 $("btnIn").addEventListener("click",function(){punch("clockIn")});
 $("btnOut").addEventListener("click",function(){punch("clockOut")});
+$("schedEmp").addEventListener("change",function(){
+  state.selectedId=Number($("schedEmp").value);
+  schedLoadedKey=null;$("schedMsg").innerHTML="";$("schedErr").textContent="";$("schedDelBox").innerHTML="";
+  syncDrafts();renderSchedule();renderPunch();
+});
+$("schedSave").addEventListener("click",saveSchedule);
+$("schedDelete").addEventListener("click",function(){
+  var emp=state.employees.find(function(e){return e.id===Number($("schedEmp").value)});
+  $("schedDelBox").innerHTML='<div style="border:1.5px solid var(--stamp);border-radius:12px;padding:12px;margin-top:10px"><p style="font-weight:700;font-size:14px;margin:0">'
+    +esc(emp?emp.name:"")+"さんの"+fmtDateLabel(state.schedDate)+'の予定を削除しますか？</p><div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-outline" style="flex:1" id="schedDelNo" type="button">やめる</button><button class="btn" style="flex:1;background:var(--stamp);color:#fff" id="schedDelYes" type="button">削除する</button></div></div>';
+  $("schedDelNo").onclick=function(){$("schedDelBox").innerHTML=""};
+  $("schedDelYes").onclick=deleteSchedule;
+});
+$("schedRefresh").addEventListener("click",async function(){
+  $("schedRefresh").disabled=true;
+  var ok=await fetchSchedules();
+  $("schedRefresh").disabled=false;
+  if(state.sb&&!ok)$("schedErr").textContent="最新の予定を取得できませんでした。「共有設定」タブの更新SQLを実行済みか、通信環境を確認してください。";
+  else $("schedErr").textContent="";
+  renderSchedule();renderPunch();
+});
+$("schedGotoShare").addEventListener("click",function(){
+  var tab=document.querySelector('.tab[data-tab="share"]');
+  if(tab)tab.click();
+});
 $("pwForm").addEventListener("submit",async function(ev){
   ev.preventDefault();
   $("pwErr").textContent="";
@@ -1108,8 +1463,9 @@ $("sbConnect").addEventListener("click",function(){
   connectSupabase(url,key,false);
 });
 $("sbDisconnect").addEventListener("click",function(){
-  state.sb=null;try{localStorage.removeItem("kintai_sb")}catch(e){}
+  state.sb=null;state.scheduleReady=null;try{localStorage.removeItem("kintai_sb")}catch(e){}
   setConn(false,"共有データベース未接続 — この端末内モードで動作中");
+  renderSchedule();renderPunch();
 });
 $("exportJson").addEventListener("click",async function(){
   var recs=state.records, note="書き出しました。";
@@ -1119,7 +1475,7 @@ $("exportJson").addEventListener("click",async function(){
   }else if(state.sb){
     note="書き出しました（本日分と表示中の月のみ。全データの書き出しは月次レポートを開いた状態で行ってください）。";
   }
-  var data=JSON.stringify({employees:state.employees,records:recs},null,2);
+  var data=JSON.stringify({employees:state.employees,records:recs,schedules:state.schedules},null,2);
   var url=URL.createObjectURL(new Blob([data],{type:"application/json"}));
   var a=document.createElement("a");a.href=url;a.download="勤怠データ_"+todayStr()+".json";a.click();URL.revokeObjectURL(url);
   $("ioMsg").textContent=note;
@@ -1130,6 +1486,9 @@ $("importJson").addEventListener("change",function(){
   rd.onload=function(){
     try{var d=JSON.parse(rd.result);if(!d.employees||!d.records)throw new Error("形式が違います");
       state.employees=d.employees;state.records=d.records;
+      state.schedules=Array.isArray(d.schedules)?d.schedules:[];
+      state.nextSchedId=Math.max.apply(null,state.schedules.map(function(x){return x.id||0}).concat([0]))+1;
+      schedLoadedKey=null;
       state.records.forEach(function(r){r.startFileName=r.startFileName||"";r.startFilePath=r.startFilePath||"";r.endFileName=r.endFileName||"";r.endFilePath=r.endFilePath||""});
       state.nextEmpId=Math.max.apply(null,state.employees.map(function(x){return x.id}).concat([0]))+1;
       state.nextRecId=Math.max.apply(null,state.records.map(function(x){return x.id}).concat([0]))+1;
@@ -1143,6 +1502,7 @@ $("importJson").addEventListener("change",function(){
 
 /* ===== 起動 ===== */
 state.month=todayStr().slice(0,7);
+state.schedDate=todayStr();
 syncDrafts();renderAll();
 setInterval(renderPunch,1000);
 (function(){
