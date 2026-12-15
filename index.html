@@ -250,7 +250,7 @@ begin
   end if;
 end $$;
 -- パスワードを変更する場合のみ、次の行の先頭の「--」を消し、【新しいパスワード】だけを書き換えて実行する
-update app_settings set value = encode(three8818('【新しいパスワード】'::bytea), 'hex') where key = 'report_pw_hash';
+-- update app_settings set value = encode(sha256('【新しいパスワード】'::bytea), 'hex') where key = 'report_pw_hash';
 
 create or replace function list_employees()
 returns table(id bigint, name text, department text)
