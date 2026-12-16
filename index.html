@@ -156,7 +156,7 @@ a{color:var(--accent);font-weight:700}
     </div>
     <p class="small" id="selSchedule" style="margin:6px 0 0"></p>
 
-    <div id="formOff">
+    <div id="formOff" style="display:none">
       <div style="margin-top:14px"><label>勤務場所<input type="text" id="inLoc" placeholder="例：本社、在宅、客先"></label></div>
       <div style="margin-top:12px"><label>出勤時日報（本日の業務予定）<textarea id="inStart" rows="3" placeholder="例：午前は定例会議、午後は資料作成"></textarea></label></div>
       <div style="margin-top:12px"><label>出勤時日報にExcelファイルを添付（任意）<input type="file" id="inStartFile" accept=".xlsx,.xls,.xlsm,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12"></label></div>
@@ -170,9 +170,9 @@ a{color:var(--accent);font-weight:700}
     </div>
 
     <div class="stamp-row">
-      <button class="stamp-main" id="btnIn">出勤</button>
+      <button class="stamp-main" id="btnIn" disabled>出勤</button>
       <div class="stamp-side">
-        <button id="btnOut">退勤</button>
+        <button id="btnOut" disabled>退勤</button>
       </div>
     </div>
     <div class="notice" style="margin-top:16px">休憩の打刻はありません。退勤時に、出勤から退勤までの時間に応じて休憩時間を自動で差し引きます（6時間未満：0分／6時間以上8時間未満：45分／8時間以上：60分）。詳しくは「マニュアル」タブをご覧ください。</div>
@@ -266,6 +266,16 @@ a{color:var(--accent);font-weight:700}
 
 <!-- ============ 従業員 ============ -->
 <section id="view-employees" class="view">
+  <div id="empLockBox" style="padding-top:32px">
+    <div class="card" style="max-width:420px;margin:0 auto">
+      <h2 style="margin-top:0">従業員</h2>
+      <p class="small">従業員の追加・編集・削除を行うには、月次レポートと同じパスワードを入力してください。パスワードは共有データベース側で照合されます（このページには保存されていません）。</p>
+      <form id="empPwForm"><label>パスワード<input type="password" id="empPwInput" autocomplete="current-password"></label>
+      <p class="err" id="empPwErr"></p>
+      <button class="btn btn-accent" style="width:100%" type="submit">従業員画面を表示</button></form>
+    </div>
+  </div>
+  <div id="empBox" style="display:none">
   <h2>従業員を追加</h2>
   <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px" id="addForm">
     <input type="text" id="addName" placeholder="名前（例：山田 太郎）" aria-label="名前">
@@ -275,6 +285,8 @@ a{color:var(--accent);font-weight:700}
   <p class="err" id="addErr"></p>
   <h2>従業員一覧 <span class="small" id="empCount"></span></h2>
   <ul class="list" id="empList"></ul>
+  <div style="text-align:right;margin-top:12px"><button id="empLockBtn" style="background:none;border:0;text-decoration:underline;color:var(--dim);cursor:pointer;min-height:36px">従業員画面をロックする</button></div>
+  </div>
 </section>
 
 <!-- ============ 共有設定 ============ -->
@@ -284,16 +296,27 @@ a{color:var(--accent);font-weight:700}
 
   <div class="card" style="margin-top:16px">
     <h2 style="margin-top:0">テーブル作成用SQL</h2>
-    <p class="small">Supabaseの「SQL Editor」に下のSQLを貼り付けて「Run」を1回押してください（テーブル作成・読み書き用の関数の用意・月次レポートのパスワード設定・日報へのExcel添付用ストレージの作成まで含まれていて、何度実行してもエラーにならない形になっています）。<strong>日報へのExcel添付と予定カレンダーを使うには、この更新SQLの実行が必要です</strong>（予定カレンダーは予定用の表 schedules と読み書き用の関数が追加されます）。すでに月次レポートのパスワードを設定済みの方は、<strong>SQLを一切書き換えず、そのまま貼り付けて実行してください</strong>（パスワードは変わりません）。初めて実行する場合のみ、SQL内の <span class="mono">v_password text := '【パスワード】';</span> の【パスワード】の部分だけをお使いの月次レポート用パスワードに書き換えてから実行してください。<strong>SQL内の sha256 は関数名です。パスワードに書き換えないでください</strong>（書き換えると「function … does not exist」というエラーになります）。以前あったパスワード変更用の行は、取り違え防止のため削除しました。テーブルへの直接アクセスは閉じられていて、月次レポートのデータはパスワード照合を通ったときだけデータベース側から返されます。このページにはパスワードもハッシュも保存されません。添付ファイルは非公開ストレージに保存され、アプリから発行する期限付きリンクでのみダウンロードできます。</p>
+    <p class="small">Supabaseの「SQL Editor」に下のSQLを貼り付けて「Run」を1回押してください（テーブル作成・読み書き用の関数の用意・共通パスワード（月次レポート・従業員画面）の設定・日報へのExcel添付用ストレージの作成まで含まれていて、何度実行してもエラーにならない形になっています）。<strong>日報へのExcel添付と予定カレンダーを使うには、この更新SQLの実行が必要です</strong>（予定カレンダーは予定用の表 schedules と読み書き用の関数が追加されます）。<strong>「従業員」画面のパスワード保護をデータベース側でも有効にするにも、この更新SQLの実行が必要です</strong>（先に最新版HTMLを公開してから実行してください。実行前でも画面上はパスワード入力が必要になりますが、従業員の追加・編集・削除の関数自体はパスワードなしで呼べる状態です）。すでに月次レポートのパスワードを設定済みの方は、<strong>SQLを一切書き換えず、そのまま貼り付けて実行してください</strong>（パスワードは変わりません）。初めて実行する場合のみ、SQL内の <span class="mono">v_password text := '【パスワード】';</span> の【パスワード】の部分だけをお使いの共通パスワード（月次レポート・従業員画面）に書き換えてから実行してください。<strong>SQL内の sha256 は関数名です。パスワードに書き換えないでください</strong>（書き換えると「function … does not exist」というエラーになります）。以前あったパスワード変更用の行は、取り違え防止のため削除しました。テーブルへの直接アクセスは閉じられていて、月次レポートのデータはパスワード照合を通ったときだけデータベース側から返されます。このページにはパスワードもハッシュも保存されません。添付ファイルは非公開ストレージに保存され、アプリから発行する期限付きリンクでのみダウンロードできます。</p>
     <p style="font-weight:700;margin-bottom:6px">SQL（コピーして使ってください）</p>
     <pre class="sql" id="sqlText">-- 【重要】すでに月次レポートのパスワードを設定済みの方は、
 -- このSQLを一切書き換えず、そのまま貼り付けて「Run」を押してください。
 -- 【重要】sha256 は関数名です。パスワードに書き換えないでください。
+-- 従業員の追加・編集・削除は、月次レポートと同じパスワードが必須になります。
+-- このSQLは、最新版HTMLを公開した後に実行してください
+-- （旧版HTMLのまま実行すると、従業員の変更が保存できなくなります）。
 create table if not exists employees (
   id bigint generated always as identity primary key,
   name text not null,
   department text not null default ''
 );
+-- 名簿が空の場合のみ初期の15名を登録する（既存の名簿には影響しない）
+insert into employees(name, department)
+select v.name, v.department from (values
+  ('伊藤淳二','代表取締役社長'),('田中雄介','専務'),('田中雅史','常務'),('片桐祐介','営業部部長'),('深澤勇気','営業部次長'),
+  ('佐々木飛鳥','営業部主任'),('小澤沙緒里','営業部主任'),('室谷彬子','企画部課長'),('渡多恵','企画部'),('中村育美','企画部'),
+  ('山下勝利','常務'),('五野井崇','店舗運営部統括マネジャー'),('増田高志','営業部課長'),('野間口かほり','販売促進部'),('坂あゆみ','経理課課長')
+) as v(name, department)
+where not exists (select 1 from employees);
 -- break_minutes には自動計算した休憩時間（分）を保存します。
 -- break_start_at は旧・休憩打刻用の列で現在は使用しません（既存データベースとの互換のため残しています）。
 create table if not exists attendance (
@@ -358,7 +381,7 @@ create policy "report files download" on storage.objects
   using (bucket_id = 'report-files');
 drop policy if exists "report files delete" on storage.objects;
 
--- 月次レポートのパスワード（ハッシュのみ保存）
+-- 月次レポート・従業員画面の共通パスワード（ハッシュのみ保存）
 -- ★すでに設定済みの方は、この部分も含めSQLを一切書き換えずそのまま実行する
 --   （下の【パスワード】のままでも、設定済みのパスワードは変わらない）
 -- ★初めて設定する場合のみ、下の v_password の【パスワード】だけを自分のパスワードに書き換える
@@ -380,22 +403,41 @@ returns table(id bigint, name text, department text)
 language sql security definer set search_path = public
 as $$ select id, name, department from employees order by id $$;
 
-create or replace function add_employee(p_name text, p_department text)
+-- 従業員の追加・編集・削除は月次レポートと同一のパスワードが必須
+-- （パスワードなしで呼べた旧形式の関数は削除する）
+drop function if exists add_employee(text, text);
+create or replace function add_employee(p_pw text, p_name text, p_department text)
 returns table(id bigint, name text, department text)
-language sql security definer set search_path = public
-as $$ insert into employees(name, department)
-      values (p_name, coalesce(p_department, ''))
-      returning id, name, department $$;
+language plpgsql security definer set search_path = public, extensions
+as $$
+begin
+  if not check_report_password(p_pw) then return; end if;
+  return query insert into employees(name, department)
+    values (p_name, coalesce(p_department, ''))
+    returning employees.id, employees.name, employees.department;
+end $$;
 
-create or replace function update_employee(p_id bigint, p_name text, p_department text)
-returns void
-language sql security definer set search_path = public
-as $$ update employees set name = p_name, department = coalesce(p_department, '') where id = p_id $$;
+drop function if exists update_employee(bigint, text, text);
+create or replace function update_employee(p_pw text, p_id bigint, p_name text, p_department text)
+returns boolean
+language plpgsql security definer set search_path = public, extensions
+as $$
+begin
+  if not check_report_password(p_pw) then return false; end if;
+  update employees set name = p_name, department = coalesce(p_department, '') where id = p_id;
+  return found;
+end $$;
 
-create or replace function delete_employee(p_id bigint)
-returns void
-language sql security definer set search_path = public
-as $$ delete from employees where id = p_id $$;
+drop function if exists delete_employee(bigint);
+create or replace function delete_employee(p_pw text, p_id bigint)
+returns boolean
+language plpgsql security definer set search_path = public, extensions
+as $$
+begin
+  if not check_report_password(p_pw) then return false; end if;
+  delete from employees where id = p_id;
+  return found;
+end $$;
 
 drop function if exists get_today(text);
 create or replace function get_today(p_work_date text)
@@ -509,9 +551,9 @@ begin
 end $$;
 
 grant execute on function list_employees() to anon, authenticated;
-grant execute on function add_employee(text, text) to anon, authenticated;
-grant execute on function update_employee(bigint, text, text) to anon, authenticated;
-grant execute on function delete_employee(bigint) to anon, authenticated;
+grant execute on function add_employee(text, text, text) to anon, authenticated;
+grant execute on function update_employee(text, bigint, text, text) to anon, authenticated;
+grant execute on function delete_employee(text, bigint) to anon, authenticated;
 grant execute on function get_today(text) to anon, authenticated;
 grant execute on function save_attendance(bigint, text, bigint, bigint, bigint, int, text, text, text, text, text, text, text, text) to anon, authenticated;
 grant execute on function check_report_password(text) to anon, authenticated;
@@ -537,7 +579,7 @@ grant execute on function delete_schedule(bigint, text) to anon, authenticated;<
       <button class="btn btn-outline" id="sbDisconnect">切断する</button>
     </div>
     <p class="err" id="sbErr"></p>
-    <p class="small">リンクを知っている人は誰でも打刻できる公開運用です。月次レポートは従来どおりパスワードで保護されます。</p>
+    <p class="small">リンクを知っている人は誰でも打刻できる公開運用です。月次レポートと「従業員」画面はパスワードで保護されます。</p>
   </div>
 
   <div class="card" style="margin-top:16px">
@@ -560,7 +602,9 @@ grant execute on function delete_schedule(bigint, text) to anon, authenticated;<
       <li>打刻・勤務場所・月次集計・CSV出力・記録の修正／削除・従業員の追加／編集／削除は従来どおりです。操作手順は「マニュアル」タブにまとめています。</li>
       <li>「予定」タブで、今日から2週間先までの予定をカレンダー形式で登録・閲覧できます。各自が自分の名前を選んで区分（出勤／休み／出張／在宅／その他）・時間帯（任意）・メモ（任意）を登録し、登録した予定は全員に表示されます（1人1日1件。同じ日は上書き更新できます）。予定を使うには、上の更新SQLをSupabaseで1回実行してください。実行前は予定タブにその旨が表示され、打刻などの既存機能はそのまま使えます。</li>
       <li>容量対策として、月次レポートの「添付ファイルの月次アーカイブ」から、その月のExcel添付を勤怠CSV・ファイル一覧と一緒にZIPでまとめてダウンロードできます。ZIPをDropboxに移して確認したあと、Supabaseの管理画面（Storage → report-files）で対象月のフォルダを削除すると保管容量を空けられます（削除後はアプリの添付リンクからダウンロードできなくなります）。</li>
-      <li>月次レポートのパスワードは、上のSQLを実行するときに設定したものを使います。照合はデータベース側で行われ、レポートのデータは照合が通るまでこのページに読み込まれません。</li>
+      <li>開いた直後は、打刻画面で誰も選択されていない状態になりました。自分の名前を選んでから打刻してください（先頭の人の名前で誤って打刻する事故の防止です）。名前を選ぶまでは「出勤」「退勤」ボタンは押せません。</li>
+      <li>「従業員」タブは、月次レポートと同一のパスワードを入力しないと開けなくなりました。データベース側でも従業員の追加・編集・削除にパスワードを必須にするには、最新版HTMLを公開した後に上の更新SQLを1回実行してください（パスワードは変わりません。旧版HTMLのままSQLを実行すると、従業員の変更が保存できなくなります）。</li>
+      <li>月次レポートと従業員画面の共通パスワードは、上のSQLを実行するときに設定したものを使います。照合はデータベース側で行われ、レポートのデータは照合が通るまでこのページに読み込まれません。</li>
     </ul>
   </div>
 </section>
@@ -569,7 +613,7 @@ grant execute on function delete_schedule(bigint, text) to anon, authenticated;<
   <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:20px;flex-wrap:wrap">
     <div>
       <h2 style="margin-top:0;font-size:20px">操作マニュアル</h2>
-      <p class="small" style="margin:2px 0 0">2026年12月15日 改訂版（休憩の自動適用に対応）</p>
+      <p class="small" style="margin:2px 0 0">2026年12月16日 改訂版（休憩の自動適用・従業員画面のパスワード保護に対応）</p>
     </div>
     <button class="btn btn-outline" id="manualDownload" type="button">マニュアルをテキストでダウンロード</button>
   </div>
@@ -596,7 +640,6 @@ grant execute on function delete_schedule(bigint, text) to anon, authenticated;<
       <li>ちょうど6時間の場合は45分、ちょうど8時間の場合は60分が差し引かれます。</li>
       <li>休憩時間と実働時間は、打刻画面には表示されません。月次レポート（管理者用・パスワード必須）で確認できます。</li>
       <li>変更前の記録（休憩を打刻していた頃の記録）の休憩時間は、遡って変更されません。ただし管理者が月次レポートで出勤・退勤時刻を修正した場合は、修正後の時刻で休憩が自動再計算されます。</li>
-      <li>実際に取った休憩が自動計算と大きく異なる場合（休憩を取れなかった等）は、日報や備考にその旨を書き、管理者に連絡してください。休憩時間を手入力で変える機能はありません。</li>
     </ul>
   </div>
 
@@ -604,7 +647,7 @@ grant execute on function delete_schedule(bigint, text) to anon, authenticated;<
     <h2>2. 出勤者の1日の流れ</h2>
     <ol>
       <li><strong>アプリを開く</strong>：画面上部に「共有データベース接続済み」と表示されていることを確認します。表示が「未接続」の場合は、通信環境を確認してページを再読み込みしてください。</li>
-      <li><strong>自分の名前を選ぶ</strong>：「打刻」タブで自分の名前のボタンを押します。選んだ人の名前と状態（未出勤／勤務中／退勤済）が表示されます。本日の予定を登録している場合は、あわせて表示されます。</li>
+      <li><strong>自分の名前を選ぶ</strong>：開いた直後は誰も選択されていません。「打刻」タブで自分の名前のボタンを押してください（名前を選ぶまでは「出勤」「退勤」ボタンは押せません）。選んだ人の名前と状態（未出勤／勤務中／退勤済）が表示されます。本日の予定を登録している場合は、あわせて表示されます。</li>
       <li><strong>出勤する</strong>：勤務場所（例：本社、在宅、客先）と出勤時日報（本日の業務予定）を入力し、必要ならExcelファイルを添付して、大きな丸い「出勤」ボタンを押します。空欄のままでも打刻できます。</li>
       <li><strong>休憩する</strong>：何も押す必要はありません。そのまま休憩してください。状態は「勤務中」のままです。</li>
       <li><strong>退勤する</strong>：自分の名前を選び、退勤時日報（本日の業務内容）を入力し、必要ならExcelファイルを添付して「退勤」ボタンを押します。このとき休憩時間が自動で適用されます。</li>
@@ -643,7 +686,7 @@ grant execute on function delete_schedule(bigint, text) to anon, authenticated;<
   <div class="card manual-card">
     <h2>5. 管理者：月次レポート</h2>
     <ol>
-      <li>「月次レポート」タブを開き、パスワードを入力して「レポートを表示」を押します。パスワードは共有データベース側で照合され、このページには保存されていません。</li>
+      <li>「月次レポート」タブを開き、パスワード（従業員画面と共通）を入力して「レポートを表示」を押します。パスワードは共有データベース側で照合され、このページには保存されていません。</li>
       <li>「前月／翌月」で表示する月を切り替えます。従業員別集計（出勤日数と実働時間の合計）と、日ごとの記録（出勤・退勤時刻、休憩、実働時間、勤務場所、日報、添付ファイル）が表示されます。</li>
       <li>休憩時間は自動計算された値が表示されます（6時間未満：0分／6時間以上8時間未満：45分／8時間以上：60分）。</li>
       <li>従業員のプルダウンで表示を1人に絞り込めます。「CSV出力」を押すと、表示中の月（絞り込み適用）の勤怠CSVをダウンロードできます。CSVの「休憩(分)」にも自動計算された値が入ります。</li>
@@ -669,14 +712,15 @@ grant execute on function delete_schedule(bigint, text) to anon, authenticated;<
     <h2>6. 管理者：従業員・共有設定・更新</h2>
     <h3>従業員の追加・編集・削除</h3>
     <ul>
-      <li>「従業員」タブで、名前と部署・役職（任意）を入力して「追加」を押すと、打刻画面の名前ボタンと予定カレンダーに表示されます。</li>
+      <li>「従業員」タブを開き、月次レポートと同じパスワードを入力して「従業員画面を表示」を押します。名前と部署・役職（任意）を入力して「追加」を押すと、打刻画面の名前ボタンと予定カレンダーに表示されます。</li>
       <li>「編集」で名前・部署を変更できます。「削除」を押すと、その人の勤怠記録と予定もすべて削除され、元に戻せません。退職者の記録を残したい場合は削除しないでください。</li>
+      <li>作業が終わったら「従業員画面をロックする」を押してください。次に開くときは、もう一度パスワード入力が必要になります。</li>
     </ul>
     <h3>共有データベース（Supabase）</h3>
     <ul>
       <li>接続先はアプリに設定済みで、開くたびに自動接続します。通常は設定不要です。</li>
       <li>初めて使う場合や、Excel添付・予定カレンダーが使えない場合は、「共有設定」タブのSQLをSupabaseのSQL Editorに貼り付けて1回実行してください。すでにパスワードを設定済みの場合は、SQLを一切書き換えずにそのまま実行してください（パスワードは変わりません）。SQL内の sha256 は関数名なので、パスワードに書き換えないでください。</li>
-      <li>今回の休憩自動適用への変更では、SQLの再実行は不要です。</li>
+      <li>「従業員」画面のパスワード保護は、最新版HTMLを公開した後に「共有設定」タブのSQLを1回実行すると、データベース側でも従業員の追加・編集・削除にパスワードが必須になります（実行前は画面上のパスワード入力必須のみです）。パスワードは変わりません。</li>
       <li>「共有設定」タブから、全データのJSON書き出し／読み込み（バックアップ）もできます。全データの書き出しは、月次レポートを開いた状態で行ってください。</li>
     </ul>
     <h3>アプリの更新（GitHub Pages）</h3>
@@ -703,8 +747,8 @@ grant execute on function delete_schedule(bigint, text) to anon, authenticated;<
     <p>添付できるのは .xlsx／.xls／.xlsm 形式で10MBまでのファイルです。形式とサイズを確認してください。それでも添付できない場合は、「共有設定」タブのSQLが実行済みか管理者に確認してください。</p>
     <h3>予定が保存できません</h3>
     <p>登録できるのは今日から2週間先までです。終了時刻は開始時刻より後にしてください。保存できない場合は、「共有設定」タブのSQLが実行済みか管理者に確認してください。</p>
-    <h3>月次レポートのパスワードが分かりません</h3>
-    <p>パスワードはこのページには保存されていません。管理者に確認してください。変更する場合は、Supabase側で設定し直す必要があります（HTMLには書き込まないでください）。</p>
+    <h3>月次レポート・従業員画面のパスワードが分かりません</h3>
+    <p>パスワードは月次レポートと従業員画面で共通で、このページには保存されていません。管理者に確認してください。変更する場合は、Supabase側で設定し直す必要があります（HTMLには書き込まないでください）。</p>
   </div>
 
   <div class="card manual-card">
@@ -725,7 +769,7 @@ grant execute on function delete_schedule(bigint, text) to anon, authenticated;<
       <li>CSVを出力した</li>
       <li>添付ファイルをZIPでダウンロードし、Dropboxに移して中身を確認した</li>
       <li>Supabase側の対象月フォルダを削除して容量を空けた</li>
-      <li>「レポートをロックする」を押した</li>
+      <li>「レポートをロックする」と「従業員画面をロックする」を押した</li>
     </ul>
   </div>
   </div>
@@ -743,7 +787,7 @@ var INITIAL_EMPLOYEES=[
 ["佐々木飛鳥","営業部主任"],["小澤沙緒里","営業部主任"],["室谷彬子","企画部課長"],["渡多恵","企画部"],["中村育美","企画部"],
 ["山下勝利","常務"],["五野井崇","店舗運営部統括マネジャー"],["増田高志","営業部課長"],["野間口かほり","販売促進部"],["坂あゆみ","経理課課長"]
 ];
-/* 月次レポートのパスワードは、このページ内では保持も照合もしない。
+/* 月次レポートと従業員画面の共通パスワードは、このページ内では照合しない。
    照合は共有データベース（Supabase）側の関数 check_report_password が行い、
    ハッシュは anon から読み取れない app_settings テーブルにだけ保存される。
    設定方法は「共有設定」タブのSQLを参照。 */
@@ -756,7 +800,7 @@ var state={
   employees: INITIAL_EMPLOYEES.map(function(e,i){return{id:i+1,name:e[0],department:e[1]};}),
   records:[], /* {id,employeeId,workDate,clockInAt,clockOutAt,breakStartAt,breakMinutes,startReport,endReport,workLocation,note} */
   nextEmpId:16, nextRecId:1,
-  selectedId:1, unlocked:false, reportPw:"", month:null, filterId:"all",
+  selectedId:null, unlocked:false, reportPw:"", empUnlocked:false, empPw:"", month:null, filterId:"all",
   sb:null, sbUrl:"", sbKey:"",
   schedules:[], /* {id,employeeId,planDate,category,startTime,endTime,memo} */
   schedDate:null, schedCategory:"出勤", scheduleReady:null, nextSchedId:1
@@ -949,6 +993,11 @@ async function punch(kind){
   punchBusy=true;
   $("punchErr").textContent="";
   var empId=state.selectedId, date=todayStr(), now=Date.now();
+  if(empId==null||!state.employees.some(function(e){return e.id===empId})){
+    $("punchErr").textContent="打刻する人の名前を選んでください";
+    punchBusy=false;
+    return;
+  }
   var rec=getOrCreate(empId,date);
   try{
     if(kind==="clockIn"&&rec.clockInAt!=null&&rec.clockOutAt==null)throw new Error("すでに出勤済みです");
@@ -1024,9 +1073,19 @@ function renderPunch(){
   Array.prototype.forEach.call(document.querySelectorAll("[data-emp]"),function(b){
     b.addEventListener("click",function(){state.selectedId=Number(b.getAttribute("data-emp"));$("punchMsg").innerHTML="";$("punchErr").textContent="";syncDrafts();renderPunch()});
   });
-  var sel=state.employees.find(function(e){return e.id===state.selectedId})||state.employees[0];
-  if(!sel)return;
-  if(sel.id!==state.selectedId)state.selectedId=sel.id;
+  var sel=state.employees.find(function(e){return e.id===state.selectedId})||null;
+  if(!sel){
+    /* 開いた直後は誰も選択されていない状態。名前を選ぶまで打刻できない */
+    state.selectedId=null;
+    $("selName").textContent="名前を選んでください";
+    $("selBadge").innerHTML="";
+    $("selSchedule").textContent="打刻する人の名前を、上のボタンから選んでください。";
+    $("formOff").style.display="none";
+    $("formWorking").style.display="none";
+    $("btnIn").textContent="出勤";
+    $("btnIn").disabled=true;
+    $("btnOut").disabled=true;
+  }else{
   var rec=recordOf(sel.id,date), st=statusOf(rec);
   $("selName").textContent=sel.name+" さん";
   $("selBadge").innerHTML='<span class="badge '+st+'">'+STATUS_LABEL[st]+"</span>";
@@ -1053,6 +1112,7 @@ function renderPunch(){
   $("btnIn").textContent=st==="done"?"再出勤":"出勤";
   $("btnIn").disabled=!(st==="off"||st==="done");
   $("btnOut").disabled=st!=="working";
+  }
   /* 本日の状況 */
   $("todayList").innerHTML=state.employees.map(function(e){
     var r=recordOf(e.id,date), s=statusOf(r);
@@ -1122,8 +1182,10 @@ function renderSchedule(){
   });
   /* 登録フォーム */
   var sel=$("schedEmp");
-  sel.innerHTML=state.employees.map(function(e){return'<option value="'+e.id+'">'+esc(e.name)+(e.department?"（"+esc(e.department)+"）":"")+"</option>"}).join("");
-  if(state.employees.some(function(e){return e.id===state.selectedId}))sel.value=String(state.selectedId);
+  var hasSel=state.employees.some(function(e){return e.id===state.selectedId});
+  sel.innerHTML=(hasSel?"":'<option value="">名前を選んでください</option>')
+    +state.employees.map(function(e){return'<option value="'+e.id+'">'+esc(e.name)+(e.department?"（"+esc(e.department)+"）":"")+"</option>"}).join("");
+  if(hasSel)sel.value=String(state.selectedId);
   var empId=Number(sel.value||state.selectedId);
   var emp=state.employees.find(function(e){return e.id===empId});
   var existing=scheduleOf(empId,state.schedDate);
@@ -1135,7 +1197,7 @@ function renderSchedule(){
     $("schedMemo").value=existing?existing.memo:"";
     schedLoadedKey=key;
   }
-  $("schedFormTitle").textContent=fmtDateLabel(state.schedDate)+"・"+(emp?emp.name:"")+"さんの予定";
+  $("schedFormTitle").textContent=emp?fmtDateLabel(state.schedDate)+"・"+emp.name+"さんの予定":fmtDateLabel(state.schedDate)+"の予定を登録";
   $("schedCats").innerHTML=SCHED_CATS.map(function(c){
     return '<button type="button" class="cat-btn '+catClass(c)+(c===state.schedCategory?" active":"")+'" data-sched-cat="'+c+'" aria-pressed="'+(c===state.schedCategory)+'">'+c+"</button>";
   }).join("");
@@ -1151,8 +1213,9 @@ function renderSchedule(){
   $("schedSave").textContent=existing?"予定を更新する":"予定を登録する";
   $("schedDelete").style.display=existing?"inline-block":"none";
   var disableForm=setupNeeded||schedBusy;
-  ["schedEmp","schedStart","schedEnd","schedMemo","schedSave","schedDelete"].forEach(function(id){$(id).disabled=disableForm});
-  Array.prototype.forEach.call(document.querySelectorAll("[data-sched-cat]"),function(x){x.disabled=disableForm});
+  $("schedEmp").disabled=disableForm;
+  ["schedStart","schedEnd","schedMemo","schedSave","schedDelete"].forEach(function(id){$(id).disabled=disableForm||!emp});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-sched-cat]"),function(x){x.disabled=disableForm||!emp});
   /* その日の全員の予定（従業員名簿の順） */
   var plans=state.employees.map(function(e){return{e:e,s:scheduleOf(e.id,state.schedDate)}}).filter(function(x){return x.s});
   $("schedDayTitle").textContent=fmtDateLabel(state.schedDate)+"の予定（"+plans.length+"人登録）";
@@ -1540,8 +1603,41 @@ async function downloadMonthZip(){
   }
 }
 
+/* ===== 従業員：パスワード保護 =====
+   従業員の追加・編集・削除は、月次レポートと同一のパスワードが必須。
+   照合は共有データベース側の check_report_password が行う。
+   更新SQL未実行のデータベースでは旧形式（パスワードなし）の関数に
+   フォールバックする。更新SQL実行後は旧形式の関数が削除されるため、
+   パスワードなしではデータベース側でも変更できなくなる。 */
+async function rpcAddEmployee(emp){
+  var res=await state.sb.rpc("add_employee",{p_pw:state.empPw,p_name:emp.name,p_department:emp.department});
+  if(res.error)res=await state.sb.rpc("add_employee",{p_name:emp.name,p_department:emp.department});
+  return res;
+}
+async function rpcUpdateEmployee(id,emp){
+  var res=await state.sb.rpc("update_employee",{p_pw:state.empPw,p_id:id,p_name:emp.name,p_department:emp.department});
+  if(res.error)res=await state.sb.rpc("update_employee",{p_id:id,p_name:emp.name,p_department:emp.department});
+  return res;
+}
+async function rpcDeleteEmployee(id){
+  var res=await state.sb.rpc("delete_employee",{p_pw:state.empPw,p_id:id});
+  if(res.error)res=await state.sb.rpc("delete_employee",{p_id:id});
+  return res;
+}
+function empAuthFailed(){
+  state.empUnlocked=false;state.empPw="";
+  renderEmployees();
+  $("empPwErr").textContent="パスワード照合に失敗したため、従業員画面をロックしました。もう一度パスワードを入力してください。";
+}
+
 /* ===== 描画：従業員 ===== */
 function renderEmployees(){
+  if(!state.empUnlocked){
+    $("empLockBox").style.display="block";$("empBox").style.display="none";
+    $("empList").innerHTML="";$("empCount").textContent="";
+    return;
+  }
+  $("empLockBox").style.display="none";$("empBox").style.display="block";
   $("empCount").textContent=state.employees.length+"名";
   $("empList").innerHTML=state.employees.map(function(e){
     return '<li><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><strong style="font-size:14px">'+esc(e.name)+'</strong>'+(e.department?'<div class="small">'+esc(e.department)+"</div>":"")+'</div><button class="btn btn-outline" style="min-height:36px;padding:4px 14px;font-size:12px" data-eedit="'+e.id+'">編集</button><button class="btn btn-outline" style="min-height:36px;padding:4px 14px;font-size:12px;color:var(--stamp)" data-edel="'+e.id+'">削除</button></div><div id="emp-act-'+e.id+'"></div></li>';
@@ -1552,9 +1648,14 @@ function renderEmployees(){
       $("emp-act-"+id).innerHTML='<div style="margin-top:10px;display:flex;flex-direction:column;gap:8px"><input type="text" id="ee-name-'+id+'" value="'+esc(e.name)+'" aria-label="名前"><input type="text" id="ee-dept-'+id+'" value="'+esc(e.department)+'" placeholder="部署・役職（任意）" aria-label="部署・役職"><div style="display:flex;gap:8px"><button class="btn btn-accent" id="ee-save-'+id+'">保存</button><button class="btn btn-outline" id="ee-cancel-'+id+'">キャンセル</button></div></div>';
       $("ee-cancel-"+id).onclick=renderEmployees;
       $("ee-save-"+id).onclick=async function(){
+        if(!state.empUnlocked)return;
         var nm=$("ee-name-"+id).value.trim();if(!nm)return;
+        var oldName=e.name, oldDept=e.department;
         e.name=nm;e.department=$("ee-dept-"+id).value.trim();
-        if(state.sb){try{await state.sb.rpc("update_employee",{p_id:id,p_name:e.name,p_department:e.department})}catch(err){}}
+        if(state.sb){try{
+          var res=await rpcUpdateEmployee(id,e);
+          if(!res.error&&res.data===false){e.name=oldName;e.department=oldDept;empAuthFailed()}
+        }catch(err){}}
         renderAll();
       };
     });
@@ -1565,14 +1666,18 @@ function renderEmployees(){
       $("emp-act-"+id).innerHTML='<div style="border:1.5px solid var(--stamp);border-radius:12px;padding:12px;margin-top:10px"><p style="font-weight:700;font-size:14px;margin:0">'+esc(e.name)+"さんを削除しますか？勤怠記録もすべて削除され、元に戻せません。</p><div style='display:flex;gap:8px;margin-top:8px'><button class='btn btn-outline' style='flex:1' id='ed-no-"+id+"'>やめる</button><button class='btn' style='flex:1;background:var(--stamp);color:#fff' id='ed-yes-"+id+"'>削除する</button></div></div>";
       $("ed-no-"+id).onclick=renderEmployees;
       $("ed-yes-"+id).onclick=async function(){
+        if(!state.empUnlocked)return;
+        if(state.sb){try{
+          var res=await rpcDeleteEmployee(id);
+          if(!res.error&&res.data===false){empAuthFailed();return}
+        }catch(err){}}
         var filePaths=[];
         state.records.forEach(function(r){if(r.employeeId===id){if(r.startFilePath)filePaths.push(r.startFilePath);if(r.endFilePath)filePaths.push(r.endFilePath)}});
         state.employees=state.employees.filter(function(x){return x.id!==id});
         state.records=state.records.filter(function(r){return r.employeeId!==id});
         state.schedules=state.schedules.filter(function(s){return s.employeeId!==id});
         filePaths.forEach(deleteReportFile);
-        if(state.selectedId===id)state.selectedId=state.employees[0]?state.employees[0].id:1;
-        if(state.sb){try{await state.sb.rpc("delete_employee",{p_id:id})}catch(err){}}
+        if(state.selectedId===id)state.selectedId=null;
         renderAll();
       };
     });
@@ -1598,7 +1703,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){
 $("btnIn").addEventListener("click",function(){punch("clockIn")});
 $("btnOut").addEventListener("click",function(){punch("clockOut")});
 $("schedEmp").addEventListener("change",function(){
-  state.selectedId=Number($("schedEmp").value);
+  state.selectedId=Number($("schedEmp").value)||null;
   schedLoadedKey=null;$("schedMsg").innerHTML="";$("schedErr").textContent="";$("schedDelBox").innerHTML="";
   syncDrafts();renderSchedule();renderPunch();
 });
@@ -1636,6 +1741,24 @@ $("pwForm").addEventListener("submit",async function(ev){
     $("pwErr").textContent="照合できませんでした。「共有設定」タブのSQL（パスワード照合の設定を含む）を実行済みか確認してください。";
   }
 });
+$("empPwForm").addEventListener("submit",async function(ev){
+  ev.preventDefault();
+  $("empPwErr").textContent="";
+  if(!state.sb){$("empPwErr").textContent="共有データベースに接続できていないため、パスワードを照合できません。接続を確認してから再度お試しください。";return}
+  var pw=$("empPwInput").value;
+  try{
+    var res=await state.sb.rpc("check_report_password",{pw:pw});
+    if(res.error)throw res.error;
+    if(res.data===true){state.empUnlocked=true;state.empPw=pw;$("empPwInput").value="";renderEmployees()}
+    else{$("empPwErr").textContent="パスワードが正しくありません"}
+  }catch(e){
+    $("empPwErr").textContent="照合できませんでした。「共有設定」タブのSQL（パスワード照合の設定を含む）を実行済みか確認してください。";
+  }
+});
+$("empLockBtn").addEventListener("click",function(){
+  state.empUnlocked=false;state.empPw="";$("empPwErr").textContent="";
+  renderEmployees();
+});
 $("lockBtn").addEventListener("click",function(){
   state.unlocked=false;state.reportPw="";
   var td=todayStr();state.records=state.records.filter(function(r){return r.workDate===td});
@@ -1648,12 +1771,19 @@ $("csvBtn").addEventListener("click",exportCsv);
 $("zipBtn").addEventListener("click",downloadMonthZip);
 $("zipCancelBtn").addEventListener("click",function(){zipCancelled=true;$("zipMsg").textContent="中止しています…"});
 $("addBtn").addEventListener("click",async function(){
+  if(!state.empUnlocked)return;
   var nm=$("addName").value.trim();
   if(!nm){$("addErr").textContent="名前を入力してください";return}
   $("addErr").textContent="";
   var emp={id:state.nextEmpId++,name:nm,department:$("addDept").value.trim()};
   state.employees.push(emp);
-  if(state.sb){try{var res=await state.sb.rpc("add_employee",{p_name:emp.name,p_department:emp.department});if(!res.error&&res.data&&res.data[0])emp.id=res.data[0].id}catch(err){}}
+  if(state.sb){try{
+    var res=await rpcAddEmployee(emp);
+    if(!res.error&&res.data&&res.data.length===0){
+      state.employees=state.employees.filter(function(x){return x.id!==emp.id});
+      empAuthFailed();
+    }else if(!res.error&&res.data&&res.data[0])emp.id=res.data[0].id;
+  }catch(err){}}
   $("addName").value="";$("addDept").value="";renderAll();
 });
 $("copySql").addEventListener("click",function(){
@@ -1700,7 +1830,7 @@ $("importJson").addEventListener("change",function(){
       state.records.forEach(function(r){r.breakStartAt=null;r.breakMinutes=r.breakMinutes||0;r.startFileName=r.startFileName||"";r.startFilePath=r.startFilePath||"";r.endFileName=r.endFileName||"";r.endFilePath=r.endFilePath||""});
       state.nextEmpId=Math.max.apply(null,state.employees.map(function(x){return x.id}).concat([0]))+1;
       state.nextRecId=Math.max.apply(null,state.records.map(function(x){return x.id}).concat([0]))+1;
-      state.selectedId=state.employees[0]?state.employees[0].id:1;
+      state.selectedId=null;
       $("ioMsg").textContent="読み込みました（"+state.employees.length+"名・記録"+state.records.length+"件）。読み込んだ内容はこの端末内の表示用で、共有データベースへは反映されません。";
       syncDrafts();renderAll();
     }catch(e){$("ioMsg").textContent="読み込めませんでした："+e.message}
