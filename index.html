@@ -89,6 +89,8 @@ pre.sql{background:#111827;color:#e5e7eb;border-radius:12px;padding:16px;overflo
 .view{display:none}.view.active{display:block}
 a{color:var(--accent);font-weight:700}
 .report-link{word-break:break-all;text-decoration:underline;text-underline-offset:2px}
+.link-preview{margin-top:8px;background:var(--surface2);border-radius:10px;padding:10px 12px;font-size:13px;white-space:pre-wrap;word-break:break-word}
+.link-preview .lp-label{display:block;font-size:11.5px;font-weight:700;color:var(--dim);margin-bottom:2px}
 .small{font-size:13px;color:var(--dim)}
 /* 予定カレンダー */
 :root{--cat-work:#1d3a5f;--cat-off:#1a7f4b;--cat-trip:#c8402e;--cat-home:#0f766e;--cat-other:#b7791f}
@@ -158,16 +160,16 @@ a{color:var(--accent);font-weight:700}
     <p class="small" id="selSchedule" style="margin:6px 0 0"></p>
 
     <div id="formOff" style="display:none">
-      <div style="margin-top:14px"><label>勤務場所<input type="text" id="inLoc" placeholder="例：本社、在宅、客先"></label></div>
-      <div style="margin-top:12px"><label>出勤時日報（本日の業務予定）<textarea id="inStart" rows="3" placeholder="例：午前は定例会議、午後は資料作成"></textarea></label></div>
+      <div style="margin-top:14px"><label>勤務場所<input type="text" id="inLoc" placeholder="例：本社、在宅、客先"></label><div class="link-preview" id="inLocPreview" hidden></div></div>
+      <div style="margin-top:12px"><label>出勤時日報（本日の業務予定）<textarea id="inStart" rows="3" placeholder="例：午前は定例会議、午後は資料作成"></textarea></label><div class="link-preview" id="inStartPreview" hidden></div></div>
       <div style="margin-top:12px"><label>出勤時日報にExcelファイルを添付（任意）<input type="file" id="inStartFile" accept=".xlsx,.xls,.xlsm,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12"></label></div>
-      <p class="small">入力してから「出勤」を押すと、日報・勤務場所・添付ファイルも一緒に登録されます（空欄でも打刻できます）。日報にURL（https://…）を貼ると、表示時に自動で押せるリンクになります。添付できるのはExcelファイル（.xlsx/.xls/.xlsm、10MBまで）です。</p>
+      <p class="small">入力してから「出勤」を押すと、日報・勤務場所・添付ファイルも一緒に登録されます（空欄でも打刻できます）。日報にURL（https://…／www.…／tapet-three.github.io/kintai/ のような形式）を貼ると、入力欄の下のプレビューと、登録後の表示で自動で押せるリンクになります。添付できるのはExcelファイル（.xlsx/.xls/.xlsm、10MBまで）です。</p>
     </div>
     <div id="formWorking" style="display:none">
       <div class="notice" id="savedInfo" style="margin-top:14px"></div>
-      <div style="margin-top:12px"><label>退勤時日報（本日の業務内容）<textarea id="inEnd" rows="3" placeholder="例：資料作成が完了。明日はレビュー対応"></textarea></label></div>
+      <div style="margin-top:12px"><label>退勤時日報（本日の業務内容）<textarea id="inEnd" rows="3" placeholder="例：資料作成が完了。明日はレビュー対応"></textarea></label><div class="link-preview" id="inEndPreview" hidden></div></div>
       <div style="margin-top:12px"><label>退勤時日報にExcelファイルを添付（任意）<input type="file" id="inEndFile" accept=".xlsx,.xls,.xlsm,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12"></label></div>
-      <p class="small">入力してから「退勤」を押すと、日報と添付ファイルも一緒に登録されます（空欄でも打刻できます）。日報にURL（https://…）を貼ると、表示時に自動で押せるリンクになります。添付できるのはExcelファイル（.xlsx/.xls/.xlsm、10MBまで）です。</p>
+      <p class="small">入力してから「退勤」を押すと、日報と添付ファイルも一緒に登録されます（空欄でも打刻できます）。日報にURL（https://…／www.…／tapet-three.github.io/kintai/ のような形式）を貼ると、入力欄の下のプレビューと、登録後の表示で自動で押せるリンクになります。添付できるのはExcelファイル（.xlsx/.xls/.xlsm、10MBまで）です。</p>
     </div>
 
     <div class="stamp-row">
@@ -215,7 +217,7 @@ a{color:var(--accent);font-weight:700}
       <label>開始時刻（任意）<input type="time" id="schedStart"></label>
       <label>終了時刻（任意）<input type="time" id="schedEnd"></label>
     </div>
-    <label style="margin-top:12px">メモ（任意）<input type="text" id="schedMemo" maxlength="200" placeholder="例：午前は客先訪問、午後は在宅"></label>
+    <label style="margin-top:12px">メモ（任意）<input type="text" id="schedMemo" maxlength="200" placeholder="例：午前は客先訪問、午後は在宅"></label><div class="link-preview" id="schedMemoPreview" hidden></div>
     <p class="err" id="schedErr"></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn btn-accent" id="schedSave" style="flex:1;min-width:160px">予定を登録する</button>
@@ -606,7 +608,7 @@ grant execute on function delete_schedule(bigint, text) to anon, authenticated;<
       <li>開いた直後は、打刻画面で誰も選択されていない状態になりました。自分の名前を選んでから打刻してください（先頭の人の名前で誤って打刻する事故の防止です）。名前を選ぶまでは「出勤」「退勤」ボタンは押せません。</li>
       <li>「従業員」タブは、月次レポートと同一のパスワードを入力しないと開けなくなりました。データベース側でも従業員の追加・編集・削除にパスワードを必須にするには、最新版HTMLを公開した後に上の更新SQLを1回実行してください（パスワードは変わりません。旧版HTMLのままSQLを実行すると、従業員の変更が保存できなくなります）。</li>
       <li>月次レポートと従業員画面の共通パスワードは、上のSQLを実行するときに設定したものを使います。照合はデータベース側で行われ、レポートのデータは照合が通るまでこのページに読み込まれません。</li>
-      <li>日報（出勤時・退勤時）にURL（https://…／http://…／www.…）を貼ると、「本日の勤務状況」・勤務中画面・月次レポートで表示されるときに自動で押せるリンクになります（新しいタブで開きます）。保存データは元の文字列のままなので、すでに登録済みの日報のURLも表示時にリンクになります。この変更にSupabase側のSQL実行は不要です。</li>
+      <li>日報（出勤時・退勤時）・勤務場所・備考・予定メモにURL（https://…／http://…／www.…／tapet-three.github.io/kintai/ のようなスキームなしの形式）を貼ると、入力欄の下のプレビューと、「本日の勤務状況」・勤務中画面・月次レポート・予定一覧で表示されるときに自動で押せるリンクになります（新しいタブで開きます）。保存データは元の文字列のままなので、すでに登録済みのURLも表示時にリンクになります。この変更にSupabase側のSQL実行は不要です。</li>
     </ul>
   </div>
 </section>
@@ -669,7 +671,7 @@ grant execute on function delete_schedule(bigint, text) to anon, authenticated;<
     <h2>3. 日報とExcelファイルの添付</h2>
     <ul>
       <li>出勤時日報には「本日の業務予定」、退勤時日報には「本日の業務内容」を書きます。勤務場所は出勤時に登録します。</li>
-      <li>日報にURL（https://… や www.…）を貼り付けると、「本日の勤務状況」や月次レポートで表示されるときに自動でリンクになり、押すと新しいタブで開きます。リンク用の特別な書き方は不要で、そのまま貼るだけです。すでに登録済みの日報のURLも、表示時に自動でリンクになります。</li>
+      <li>日報にURL（https://…／www.…／tapet-three.github.io/kintai/ のようなスキームなしの形式）を貼り付けると、入力欄の下に押せるリンクのプレビューが表示され、「本日の勤務状況」や月次レポートでも自動でリンクになり、押すと新しいタブで開きます。勤務場所・備考・予定メモに書いたURLも同様です。リンク用の特別な書き方は不要で、そのまま貼るだけです。すでに登録済みのURLも、表示時に自動でリンクになります。</li>
       <li>日報にはExcelファイル（.xlsx／.xls／.xlsm、10MBまで）を1つ添付できます。出勤・退勤ボタンを押す前にファイルを選んでください。打刻と一緒に保存されます。</li>
       <li>添付したファイルは「本日の勤務状況」と月次レポートのファイル名を押すとダウンロードできます。</li>
       <li>添付を忘れた場合や差し替えたい場合は、管理者に連絡してください（月次レポートの「修正」から添付・差し替え・削除ができます）。</li>
@@ -810,32 +812,64 @@ var state={
 };
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-/* 日報中のURL（https://… / http://… / www.…）を表示時にリンク化する。
-   保存データは元の文字列のままで、過去の日報も表示時にリンクになる。
-   リンク化するのは http/https/www のみ（javascript: 等は対象外）。
-   URLの直後に日本語や句読点が続いても、そこはリンクに含めない。 */
+/* 日報などに書かれたURLを表示時にリンク化する。
+   対象：https://… / http://… / www.… / tapet-three.github.io/kintai/ のような
+   スキームなしのドメイン形式。保存データは元の文字列のままで、
+   すでに登録済みの日報のURLも表示時にリンクになる。
+   javascript: 等は対象外。URLの直後に日本語や句読点が続いても、
+   そこはリンクに含めない。メールアドレスの一部はリンクにしない。 */
+var URL_RE_SOURCE="(?:https?:\\/\\/[A-Za-z0-9\\-._~:\\/?#\\[\\]@!$&()*+,;=%]+|www\\.[A-Za-z0-9\\-._~:\\/?#\\[\\]@!$&()*+,;=%]+|[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\\.(?:com|net|org|jp|io|co|me|info|biz|gov|edu|dev|app|site|online|xyz|tv|cc|us|uk|de|fr|cn|kr|tw|hk|sg|au|ca|in|br|it|es|nl|se|no|fi|dk|nz|za|mx|ar|cl|pe|ru|ua|pl|tr|id|th|vn|ph|my)(?:\\.[a-z]{2})?(?:[\\/?#][A-Za-z0-9\\-._~:\\/?#\\[\\]@!$&()*+,;=%]*)?)";
+function trimUrlTrail(url){
+  var trail="";
+  while(url.length>0){
+    var c=url.charAt(url.length-1);
+    if(".,;:!?".indexOf(c)>=0){trail=c+trail;url=url.slice(0,-1);continue}
+    if(c===")"&&url.split("(").length<=url.split(")").length-1){trail=c+trail;url=url.slice(0,-1);continue}
+    if(c==="]"&&url.split("[").length<=url.split("]").length-1){trail=c+trail;url=url.slice(0,-1);continue}
+    break;
+  }
+  return{url:url,trail:trail};
+}
 function linkifyReport(s){
   var text=String(s==null?"":s);
-  var re=/(https?:\/\/[A-Za-z0-9\-._~:\/?#\[\]@!$&()*+,;=%]+|www\.[A-Za-z0-9\-._~:\/?#\[\]@!$&()*+,;=%]+)/gi;
+  var re=new RegExp(URL_RE_SOURCE,"gi");
   var out="", last=0, m;
   while((m=re.exec(text))!==null){
-    var url=m[0], trail="";
-    /* 文末の句読点や、対応する開き括弧のない閉じ括弧はリンクから外す */
-    while(url.length>0){
-      var c=url.charAt(url.length-1);
-      if(".,;:!?".indexOf(c)>=0){trail=c+trail;url=url.slice(0,-1);continue}
-      if(c===")"&&url.split("(").length<=url.split(")").length-1){trail=c+trail;url=url.slice(0,-1);continue}
-      if(c==="]"&&url.split("[").length<=url.split("]").length-1){trail=c+trail;url=url.slice(0,-1);continue}
-      break;
-    }
-    if(!/^(https?:\/\/|www\.)[A-Za-z0-9]/.test(url))continue;
+    var prev=m.index>0?text.charAt(m.index-1):"";
+    /* メールアドレスや英数字の途中から始まる一致はリンクにしない */
+    if(/[A-Za-z0-9@._\/-]/.test(prev))continue;
+    var t=trimUrlTrail(m[0]), url=t.url;
+    if(!/^(?:https?:\/\/|www\.)[A-Za-z0-9]/i.test(url)&&!/^[A-Za-z0-9][A-Za-z0-9.-]*\.[A-Za-z]{2,}(?:[\/?#]|$)/.test(url))continue;
     out+=esc(text.slice(last,m.index));
-    var href=/^www\./i.test(url)?"https://"+url:url;
-    out+='<a class="report-link" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+esc(url)+"</a>"+esc(trail);
+    var href=/^https?:\/\//i.test(url)?url:"https://"+url;
+    out+='<a class="report-link" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+esc(url)+"</a>"+esc(t.trail);
     last=m.index+m[0].length;
   }
   out+=esc(text.slice(last));
   return out;
+}
+function hasLinkUrl(s){
+  return linkifyReport(s).indexOf('class="report-link"')>=0;
+}
+/* 入力欄の下に、URLが押せるリンクになったプレビューを表示する。
+   textareaの中の文字列自体はリンクにできないため、入力中でも
+   リンクとして確認・タップできるようにする。 */
+function updateLinkPreview(inputId,previewId){
+  var input=$(inputId), preview=$(previewId);
+  if(!input||!preview)return;
+  var v=input.value||"";
+  if(hasLinkUrl(v)){
+    preview.innerHTML='<span class="lp-label">リンクプレビュー（URLを押すと新しいタブで開きます）</span>'+linkifyReport(v);
+    preview.hidden=false;
+  }else{
+    preview.innerHTML="";
+    preview.hidden=true;
+  }
+}
+function updatePunchLinkPreviews(){
+  updateLinkPreview("inLoc","inLocPreview");
+  updateLinkPreview("inStart","inStartPreview");
+  updateLinkPreview("inEnd","inEndPreview");
 }
 
 /* ===== 日時（Asia/Tokyo） ===== */
@@ -1085,6 +1119,7 @@ async function punch(kind){
     $("punchMsg").innerHTML=msg;
     if(kind==="clockIn"){$("inEnd").value="";$("inStartFile").value="";$("inEndFile").value=""}
     if(kind==="clockOut")$("inEndFile").value="";
+    updatePunchLinkPreviews();
   }catch(err){$("punchErr").textContent=err.message}
   punchBusy=false;
   renderPunch();
@@ -1125,7 +1160,7 @@ function renderPunch(){
   }else if(todayPlan){
     $("selSchedule").innerHTML="本日の予定："+'<span class="cat-badge '+catClass(todayPlan.category)+'">'+esc(todayPlan.category)+"</span>"
       +(schedTimeLabel(todayPlan)?' <span class="mono">'+esc(schedTimeLabel(todayPlan))+"</span>":"")
-      +(todayPlan.memo?" "+esc(todayPlan.memo):"");
+      +(todayPlan.memo?" "+linkifyReport(todayPlan.memo):"");
   }else{
     $("selSchedule").textContent="本日の予定：未登録（「予定」タブから登録できます）";
   }
@@ -1134,7 +1169,7 @@ function renderPunch(){
   $("formWorking").style.display=off?"none":"block";
   if(!off){
     var info="";
-    if(rec&&rec.workLocation)info+="<p style='margin:0'><strong>勤務場所：</strong>"+esc(rec.workLocation)+"</p>";
+    if(rec&&rec.workLocation)info+="<p style='margin:0'><strong>勤務場所：</strong>"+linkifyReport(rec.workLocation)+"</p>";
     if(rec&&rec.startReport)info+="<p style='margin:4px 0 0;white-space:pre-wrap'><strong>出勤時日報：</strong>"+linkifyReport(rec.startReport)+"</p>";
     if(rec)info+=fileLinkHtml("出勤時日報",rec.startFileName,rec.startFilePath);
     $("savedInfo").innerHTML=info;$("savedInfo").style.display=info?"block":"none";
@@ -1148,7 +1183,7 @@ function renderPunch(){
     var r=recordOf(e.id,date), s=statusOf(r);
     var detail=(!r||r.clockInAt==null)?"本日はまだ打刻がありません":"";
     var extra="";
-    if(r&&r.workLocation)extra+='<p class="small" style="margin:2px 0 0">勤務場所：'+esc(r.workLocation)+"</p>";
+    if(r&&r.workLocation)extra+='<p class="small" style="margin:2px 0 0">勤務場所：'+linkifyReport(r.workLocation)+"</p>";
     if(r&&r.startReport)extra+='<p style="font-size:12px;margin:2px 0 0;white-space:pre-wrap"><strong>出勤時日報：</strong>'+linkifyReport(r.startReport)+"</p>";
     if(r&&r.endReport)extra+='<p style="font-size:12px;margin:2px 0 0;white-space:pre-wrap"><strong>退勤時日報：</strong>'+linkifyReport(r.endReport)+"</p>";
     if(r)extra+=fileLinkHtml("出勤時日報",r.startFileName,r.startFilePath);
@@ -1164,6 +1199,7 @@ function syncDrafts(){
   $("inEnd").value=rec?rec.endReport:"";
   $("inStartFile").value="";$("inEndFile").value="";
   draftEmpId=state.selectedId;
+  updatePunchLinkPreviews();
 }
 
 /* ===== 予定カレンダー（今日から2週間先まで・各自登録・全員閲覧） ===== */
@@ -1227,6 +1263,7 @@ function renderSchedule(){
     $("schedMemo").value=existing?existing.memo:"";
     schedLoadedKey=key;
   }
+  updateLinkPreview("schedMemo","schedMemoPreview");
   $("schedFormTitle").textContent=emp?fmtDateLabel(state.schedDate)+"・"+emp.name+"さんの予定":fmtDateLabel(state.schedDate)+"の予定を登録";
   $("schedCats").innerHTML=SCHED_CATS.map(function(c){
     return '<button type="button" class="cat-btn '+catClass(c)+(c===state.schedCategory?" active":"")+'" data-sched-cat="'+c+'" aria-pressed="'+(c===state.schedCategory)+'">'+c+"</button>";
@@ -1255,7 +1292,7 @@ function renderSchedule(){
       +'<strong style="font-size:14px">'+esc(x.e.name)+"</strong>"
       +(x.e.department?' <span class="small">'+esc(x.e.department)+"</span>":"")
       +(time?' <span class="mono small">'+esc(time)+"</span>":"")
-      +(x.s.memo?'<p style="font-size:12.5px;margin:2px 0 0;white-space:pre-wrap">'+esc(x.s.memo)+"</p>":"")
+      +(x.s.memo?'<p style="font-size:12.5px;margin:2px 0 0;white-space:pre-wrap">'+linkifyReport(x.s.memo)+"</p>":"")
       +'</div><span class="cat-badge '+catClass(x.s.category)+'">'+esc(x.s.category)+"</span>"
       +(x.e.id===state.selectedId?'<button type="button" class="btn btn-outline" style="min-height:36px;padding:4px 14px;font-size:12px;flex-shrink:0" data-sched-edit="1">編集</button>':"")
       +"</div></li>";
@@ -1365,12 +1402,12 @@ function renderMonth(){
       var emp=state.employees.find(function(e){return e.id===r.employeeId});
       var wm=completedMinutes(r);
       var extra="";
-      if(r.workLocation)extra+='<p style="font-size:12px;margin:2px 0 0">勤務場所：'+esc(r.workLocation)+"</p>";
+      if(r.workLocation)extra+='<p style="font-size:12px;margin:2px 0 0">勤務場所：'+linkifyReport(r.workLocation)+"</p>";
       if(r.startReport)extra+='<p style="font-size:12px;margin:2px 0 0;white-space:pre-wrap"><strong>出勤時日報：</strong>'+linkifyReport(r.startReport)+"</p>";
       if(r.endReport)extra+='<p style="font-size:12px;margin:2px 0 0;white-space:pre-wrap"><strong>退勤時日報：</strong>'+linkifyReport(r.endReport)+"</p>";
       extra+=fileLinkHtml("出勤時日報",r.startFileName,r.startFilePath);
       extra+=fileLinkHtml("退勤時日報",r.endFileName,r.endFilePath);
-      if(r.note)extra+='<p style="font-size:12px;margin:2px 0 0">備考：'+esc(r.note)+"</p>";
+      if(r.note)extra+='<p style="font-size:12px;margin:2px 0 0">備考：'+linkifyReport(r.note)+"</p>";
       return '<li><div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:14px">'+esc(emp?emp.name:"")+'</strong><button class="btn btn-outline" style="min-height:36px;padding:4px 14px;font-size:12px" data-edit="'+r.id+'">修正</button></div><p class="mono small" style="margin:2px 0 0">'+fmtTime(r.clockInAt)+" 〜 "+fmtTime(r.clockOutAt)+" ・ 休憩 "+fmtDur(r.breakMinutes)+" ・ 実働 "+(wm!=null?fmtDur(wm):"—（退勤打刻なし）")+"</p>"+extra+"</li>";
     }).join("")+"</ul>";
   }).join(""):'<p class="small" style="text-align:center;padding:24px 0">表示する記録がありません。</p>';
@@ -1396,12 +1433,12 @@ function openEditor(recId){
   '<div class="grid2"><label>出勤時刻<input type="time" id="edIn" value="'+fmtTimeInput(r.clockInAt)+'"></label>'+
   '<label>退勤時刻<input type="time" id="edOut" value="'+fmtTimeInput(r.clockOutAt)+'"></label></div>'+
   '<div class="notice" style="margin-top:12px" id="edBreakInfo"></div>'+
-  '<label style="margin-top:10px">勤務場所<input type="text" id="edLoc" value="'+esc(r.workLocation)+'"></label>'+
-  '<label style="margin-top:10px">出勤時日報<textarea id="edStart" rows="3">'+esc(r.startReport)+'</textarea></label>'+
+  '<label style="margin-top:10px">勤務場所<input type="text" id="edLoc" value="'+esc(r.workLocation)+'"></label><div class="link-preview" id="edLocPreview" hidden></div>'+
+  '<label style="margin-top:10px">出勤時日報<textarea id="edStart" rows="3">'+esc(r.startReport)+'</textarea></label><div class="link-preview" id="edStartPreview" hidden></div>'+
   fileBlock("Start","出勤時日報",r.startFileName,r.startFilePath)+
-  '<label style="margin-top:10px">退勤時日報<textarea id="edEnd" rows="3">'+esc(r.endReport)+'</textarea></label>'+
+  '<label style="margin-top:10px">退勤時日報<textarea id="edEnd" rows="3">'+esc(r.endReport)+'</textarea></label><div class="link-preview" id="edEndPreview" hidden></div>'+
   fileBlock("End","退勤時日報",r.endFileName,r.endFilePath)+
-  '<label style="margin-top:10px">備考<input type="text" id="edNote" value="'+esc(r.note)+'" placeholder="例：打刻忘れのため修正"></label>'+
+  '<label style="margin-top:10px">備考<input type="text" id="edNote" value="'+esc(r.note)+'" placeholder="例：打刻忘れのため修正"></label><div class="link-preview" id="edNotePreview" hidden></div>'+
   '<p class="err" id="edErr"></p>'+
   '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-outline" style="flex:1" id="edCancel">キャンセル</button><button class="btn btn-accent" style="flex:1" id="edSave">保存する</button></div>'+
   '<div id="edDelBox"><button id="edDel" style="width:100%;background:none;border:0;color:var(--stamp);font-weight:700;cursor:pointer;margin-top:10px;min-height:40px">この記録を削除</button></div>'+
@@ -1421,6 +1458,14 @@ function openEditor(recId){
     }
     $("edBreakInfo").textContent=txt;
   }
+  $("edStart").addEventListener("input",function(){updateLinkPreview("edStart","edStartPreview")});
+  $("edEnd").addEventListener("input",function(){updateLinkPreview("edEnd","edEndPreview")});
+  updateLinkPreview("edStart","edStartPreview");
+  updateLinkPreview("edEnd","edEndPreview");
+  $("edLoc").addEventListener("input",function(){updateLinkPreview("edLoc","edLocPreview")});
+  $("edNote").addEventListener("input",function(){updateLinkPreview("edNote","edNotePreview")});
+  updateLinkPreview("edLoc","edLocPreview");
+  updateLinkPreview("edNote","edNotePreview");
   $("edIn").addEventListener("input",updateBreakInfo);
   $("edOut").addEventListener("input",updateBreakInfo);
   updateBreakInfo();
@@ -1730,6 +1775,10 @@ Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){
     }
   });
 });
+$("inLoc").addEventListener("input",function(){updateLinkPreview("inLoc","inLocPreview")});
+$("schedMemo").addEventListener("input",function(){updateLinkPreview("schedMemo","schedMemoPreview")});
+$("inStart").addEventListener("input",function(){updateLinkPreview("inStart","inStartPreview")});
+$("inEnd").addEventListener("input",function(){updateLinkPreview("inEnd","inEndPreview")});
 $("btnIn").addEventListener("click",function(){punch("clockIn")});
 $("btnOut").addEventListener("click",function(){punch("clockOut")});
 $("schedEmp").addEventListener("change",function(){
@@ -1872,7 +1921,16 @@ $("importJson").addEventListener("change",function(){
 state.month=todayStr().slice(0,7);
 state.schedDate=todayStr();
 syncDrafts();renderAll();
-setInterval(renderPunch,1000);
+/* 時計だけを毎秒更新する。本日の勤務状況などを毎秒描き直すと、
+   日報リンクを押している最中に要素が差し替わり、タップが
+   効かなくなることがあるため、日付が変わったときだけ全体を描き直す。 */
+var lastPunchDate=todayStr();
+setInterval(function(){
+  var now=new Date();
+  $("clockDate").textContent=fmtTodayLabel(now);
+  $("clockTime").textContent=fmtClock(now);
+  if(todayStr()!==lastPunchDate){lastPunchDate=todayStr();syncDrafts();renderPunch()}
+},1000);
 (function(){
   /* 起動時：設定済みの共有データベースへ自動接続する。
      端末側で別の接続先が保存されていればそちらを優先する。 */
