@@ -88,6 +88,7 @@ pre.sql{background:#111827;color:#e5e7eb;border-radius:12px;padding:16px;overflo
 .month-nav button{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:8px 16px;font-weight:700;cursor:pointer}
 .view{display:none}.view.active{display:block}
 a{color:var(--accent);font-weight:700}
+.report-link{word-break:break-all;text-decoration:underline;text-underline-offset:2px}
 .small{font-size:13px;color:var(--dim)}
 /* 予定カレンダー */
 :root{--cat-work:#1d3a5f;--cat-off:#1a7f4b;--cat-trip:#c8402e;--cat-home:#0f766e;--cat-other:#b7791f}
@@ -160,13 +161,13 @@ a{color:var(--accent);font-weight:700}
       <div style="margin-top:14px"><label>勤務場所<input type="text" id="inLoc" placeholder="例：本社、在宅、客先"></label></div>
       <div style="margin-top:12px"><label>出勤時日報（本日の業務予定）<textarea id="inStart" rows="3" placeholder="例：午前は定例会議、午後は資料作成"></textarea></label></div>
       <div style="margin-top:12px"><label>出勤時日報にExcelファイルを添付（任意）<input type="file" id="inStartFile" accept=".xlsx,.xls,.xlsm,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12"></label></div>
-      <p class="small">入力してから「出勤」を押すと、日報・勤務場所・添付ファイルも一緒に登録されます（空欄でも打刻できます）。添付できるのはExcelファイル（.xlsx/.xls/.xlsm、10MBまで）です。</p>
+      <p class="small">入力してから「出勤」を押すと、日報・勤務場所・添付ファイルも一緒に登録されます（空欄でも打刻できます）。日報にURL（https://…）を貼ると、表示時に自動で押せるリンクになります。添付できるのはExcelファイル（.xlsx/.xls/.xlsm、10MBまで）です。</p>
     </div>
     <div id="formWorking" style="display:none">
       <div class="notice" id="savedInfo" style="margin-top:14px"></div>
       <div style="margin-top:12px"><label>退勤時日報（本日の業務内容）<textarea id="inEnd" rows="3" placeholder="例：資料作成が完了。明日はレビュー対応"></textarea></label></div>
       <div style="margin-top:12px"><label>退勤時日報にExcelファイルを添付（任意）<input type="file" id="inEndFile" accept=".xlsx,.xls,.xlsm,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12"></label></div>
-      <p class="small">入力してから「退勤」を押すと、日報と添付ファイルも一緒に登録されます（空欄でも打刻できます）。添付できるのはExcelファイル（.xlsx/.xls/.xlsm、10MBまで）です。</p>
+      <p class="small">入力してから「退勤」を押すと、日報と添付ファイルも一緒に登録されます（空欄でも打刻できます）。日報にURL（https://…）を貼ると、表示時に自動で押せるリンクになります。添付できるのはExcelファイル（.xlsx/.xls/.xlsm、10MBまで）です。</p>
     </div>
 
     <div class="stamp-row">
@@ -605,6 +606,7 @@ grant execute on function delete_schedule(bigint, text) to anon, authenticated;<
       <li>開いた直後は、打刻画面で誰も選択されていない状態になりました。自分の名前を選んでから打刻してください（先頭の人の名前で誤って打刻する事故の防止です）。名前を選ぶまでは「出勤」「退勤」ボタンは押せません。</li>
       <li>「従業員」タブは、月次レポートと同一のパスワードを入力しないと開けなくなりました。データベース側でも従業員の追加・編集・削除にパスワードを必須にするには、最新版HTMLを公開した後に上の更新SQLを1回実行してください（パスワードは変わりません。旧版HTMLのままSQLを実行すると、従業員の変更が保存できなくなります）。</li>
       <li>月次レポートと従業員画面の共通パスワードは、上のSQLを実行するときに設定したものを使います。照合はデータベース側で行われ、レポートのデータは照合が通るまでこのページに読み込まれません。</li>
+      <li>日報（出勤時・退勤時）にURL（https://…／http://…／www.…）を貼ると、「本日の勤務状況」・勤務中画面・月次レポートで表示されるときに自動で押せるリンクになります（新しいタブで開きます）。保存データは元の文字列のままなので、すでに登録済みの日報のURLも表示時にリンクになります。この変更にSupabase側のSQL実行は不要です。</li>
     </ul>
   </div>
 </section>
@@ -613,7 +615,7 @@ grant execute on function delete_schedule(bigint, text) to anon, authenticated;<
   <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:20px;flex-wrap:wrap">
     <div>
       <h2 style="margin-top:0;font-size:20px">操作マニュアル</h2>
-      <p class="small" style="margin:2px 0 0">2026年12月16日 改訂版（休憩の自動適用・従業員画面のパスワード保護に対応）</p>
+      <p class="small" style="margin:2px 0 0">2026年12月16日 改訂版（休憩の自動適用・従業員画面のパスワード保護・日報URLのリンク化に対応）</p>
     </div>
     <button class="btn btn-outline" id="manualDownload" type="button">マニュアルをテキストでダウンロード</button>
   </div>
@@ -667,6 +669,7 @@ grant execute on function delete_schedule(bigint, text) to anon, authenticated;<
     <h2>3. 日報とExcelファイルの添付</h2>
     <ul>
       <li>出勤時日報には「本日の業務予定」、退勤時日報には「本日の業務内容」を書きます。勤務場所は出勤時に登録します。</li>
+      <li>日報にURL（https://… や www.…）を貼り付けると、「本日の勤務状況」や月次レポートで表示されるときに自動でリンクになり、押すと新しいタブで開きます。リンク用の特別な書き方は不要で、そのまま貼るだけです。すでに登録済みの日報のURLも、表示時に自動でリンクになります。</li>
       <li>日報にはExcelファイル（.xlsx／.xls／.xlsm、10MBまで）を1つ添付できます。出勤・退勤ボタンを押す前にファイルを選んでください。打刻と一緒に保存されます。</li>
       <li>添付したファイルは「本日の勤務状況」と月次レポートのファイル名を押すとダウンロードできます。</li>
       <li>添付を忘れた場合や差し替えたい場合は、管理者に連絡してください（月次レポートの「修正」から添付・差し替え・削除ができます）。</li>
@@ -807,6 +810,33 @@ var state={
 };
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+/* 日報中のURL（https://… / http://… / www.…）を表示時にリンク化する。
+   保存データは元の文字列のままで、過去の日報も表示時にリンクになる。
+   リンク化するのは http/https/www のみ（javascript: 等は対象外）。
+   URLの直後に日本語や句読点が続いても、そこはリンクに含めない。 */
+function linkifyReport(s){
+  var text=String(s==null?"":s);
+  var re=/(https?:\/\/[A-Za-z0-9\-._~:\/?#\[\]@!$&()*+,;=%]+|www\.[A-Za-z0-9\-._~:\/?#\[\]@!$&()*+,;=%]+)/gi;
+  var out="", last=0, m;
+  while((m=re.exec(text))!==null){
+    var url=m[0], trail="";
+    /* 文末の句読点や、対応する開き括弧のない閉じ括弧はリンクから外す */
+    while(url.length>0){
+      var c=url.charAt(url.length-1);
+      if(".,;:!?".indexOf(c)>=0){trail=c+trail;url=url.slice(0,-1);continue}
+      if(c===")"&&url.split("(").length<=url.split(")").length-1){trail=c+trail;url=url.slice(0,-1);continue}
+      if(c==="]"&&url.split("[").length<=url.split("]").length-1){trail=c+trail;url=url.slice(0,-1);continue}
+      break;
+    }
+    if(!/^(https?:\/\/|www\.)[A-Za-z0-9]/.test(url))continue;
+    out+=esc(text.slice(last,m.index));
+    var href=/^www\./i.test(url)?"https://"+url:url;
+    out+='<a class="report-link" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+esc(url)+"</a>"+esc(trail);
+    last=m.index+m[0].length;
+  }
+  out+=esc(text.slice(last));
+  return out;
+}
 
 /* ===== 日時（Asia/Tokyo） ===== */
 function tokyoDateStr(d){var p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d);var g=function(t){var x=p.find(function(q){return q.type===t});return x?x.value:""};return g("year")+"-"+g("month")+"-"+g("day")}
@@ -1105,7 +1135,7 @@ function renderPunch(){
   if(!off){
     var info="";
     if(rec&&rec.workLocation)info+="<p style='margin:0'><strong>勤務場所：</strong>"+esc(rec.workLocation)+"</p>";
-    if(rec&&rec.startReport)info+="<p style='margin:4px 0 0;white-space:pre-wrap'><strong>出勤時日報：</strong>"+esc(rec.startReport)+"</p>";
+    if(rec&&rec.startReport)info+="<p style='margin:4px 0 0;white-space:pre-wrap'><strong>出勤時日報：</strong>"+linkifyReport(rec.startReport)+"</p>";
     if(rec)info+=fileLinkHtml("出勤時日報",rec.startFileName,rec.startFilePath);
     $("savedInfo").innerHTML=info;$("savedInfo").style.display=info?"block":"none";
   }
@@ -1119,8 +1149,8 @@ function renderPunch(){
     var detail=(!r||r.clockInAt==null)?"本日はまだ打刻がありません":"";
     var extra="";
     if(r&&r.workLocation)extra+='<p class="small" style="margin:2px 0 0">勤務場所：'+esc(r.workLocation)+"</p>";
-    if(r&&r.startReport)extra+='<p style="font-size:12px;margin:2px 0 0;white-space:pre-wrap"><strong>出勤時日報：</strong>'+esc(r.startReport)+"</p>";
-    if(r&&r.endReport)extra+='<p style="font-size:12px;margin:2px 0 0;white-space:pre-wrap"><strong>退勤時日報：</strong>'+esc(r.endReport)+"</p>";
+    if(r&&r.startReport)extra+='<p style="font-size:12px;margin:2px 0 0;white-space:pre-wrap"><strong>出勤時日報：</strong>'+linkifyReport(r.startReport)+"</p>";
+    if(r&&r.endReport)extra+='<p style="font-size:12px;margin:2px 0 0;white-space:pre-wrap"><strong>退勤時日報：</strong>'+linkifyReport(r.endReport)+"</p>";
     if(r)extra+=fileLinkHtml("出勤時日報",r.startFileName,r.startFilePath);
     if(r)extra+=fileLinkHtml("退勤時日報",r.endFileName,r.endFilePath);
     return '<li><div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><strong style="font-size:14px">'+esc(e.name)+'</strong>'+(e.department?' <span class="small">'+esc(e.department)+"</span>":"")+(detail?'<p class="small" style="margin:2px 0 0">'+detail+"</p>":"")+extra+'</div><span class="badge '+s+'">'+STATUS_LABEL[s]+"</span></div></li>";
@@ -1336,8 +1366,8 @@ function renderMonth(){
       var wm=completedMinutes(r);
       var extra="";
       if(r.workLocation)extra+='<p style="font-size:12px;margin:2px 0 0">勤務場所：'+esc(r.workLocation)+"</p>";
-      if(r.startReport)extra+='<p style="font-size:12px;margin:2px 0 0;white-space:pre-wrap"><strong>出勤時日報：</strong>'+esc(r.startReport)+"</p>";
-      if(r.endReport)extra+='<p style="font-size:12px;margin:2px 0 0;white-space:pre-wrap"><strong>退勤時日報：</strong>'+esc(r.endReport)+"</p>";
+      if(r.startReport)extra+='<p style="font-size:12px;margin:2px 0 0;white-space:pre-wrap"><strong>出勤時日報：</strong>'+linkifyReport(r.startReport)+"</p>";
+      if(r.endReport)extra+='<p style="font-size:12px;margin:2px 0 0;white-space:pre-wrap"><strong>退勤時日報：</strong>'+linkifyReport(r.endReport)+"</p>";
       extra+=fileLinkHtml("出勤時日報",r.startFileName,r.startFilePath);
       extra+=fileLinkHtml("退勤時日報",r.endFileName,r.endFilePath);
       if(r.note)extra+='<p style="font-size:12px;margin:2px 0 0">備考：'+esc(r.note)+"</p>";
