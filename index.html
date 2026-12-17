@@ -41,7 +41,9 @@ textarea{min-height:44px}
 @media(max-width:480px){.tab{font-size:10.5px;letter-spacing:-.03em;padding:10px 0}}
 .tab.active{background:var(--accent);color:var(--accent-text)}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
-.clock{text-align:center;padding:28px 0 8px}
+.version-row{display:flex;justify-content:flex-end;margin-top:10px}
+.version-badge{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12px;font-weight:700;color:var(--dim);background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.clock{text-align:center;padding:10px 0 8px}
 .clock-date{color:var(--dim);font-weight:500;font-size:14px}
 .clock-time{font-size:52px;font-weight:700;line-height:1.1;letter-spacing:-.02em}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
@@ -108,6 +110,14 @@ a{color:var(--accent);font-weight:700}
 .cal-cell{border:1.5px solid var(--border);background:var(--surface);border-radius:10px;padding:6px 4px;min-height:78px;text-align:left;cursor:pointer;color:var(--text);display:flex;flex-direction:column;gap:1px}
 .cal-cell.blank{border:0;background:transparent;cursor:default;min-height:0}
 .cal-cell.selected{border-color:var(--accent);box-shadow:0 0 0 1.5px var(--accent)}
+.cal-cell{position:relative}
+.cal-cell.multi{background:var(--surface2);border-color:var(--accent)}
+.cal-cell .cal-check{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:var(--accent);color:var(--accent-text);font-size:11px;font-weight:900;line-height:18px;text-align:center}
+.multi-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.multi-bar .btn{padding:8px 16px;font-size:13.5px}
+.multi-bar .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.sched-multi-summary{margin-top:10px;background:var(--surface2);border-radius:10px;padding:10px 12px;font-size:13px;font-weight:700;line-height:1.7}
+.sched-multi-summary .overwrite{color:var(--stamp)}
 .cal-cell .dnum{font-size:15px;font-weight:900;line-height:1.2}
 .cal-cell.sun .dnum{color:var(--stamp)} .cal-cell.sat .dnum{color:var(--accent)}
 .cal-cell .today-mark{display:block;font-size:10px;font-weight:900;color:var(--stamp);line-height:1.2}
@@ -150,6 +160,8 @@ a{color:var(--accent);font-weight:700}
 
 <!-- ============ 打刻 ============ -->
 <section id="view-punch" class="view active">
+  <!-- アプリバージョン：勤怠管理アプリを変更するたびに、ここの数字を必ず更新すること（例：1.0.0 → 1.0.1。機能追加は真ん中の数字、大きな変更は先頭の数字を上げる）。打刻画面の右上に表示される。 -->
+  <div class="version-row"><span class="version-badge" aria-label="アプリバージョン 2.1.0">Ver. 2.1.0</span></div>
   <div class="clock"><div class="clock-date" id="clockDate">—</div><div class="clock-time mono" id="clockTime">--:--:--</div></div>
   <div class="chips" id="empChips"></div>
 
@@ -196,7 +208,7 @@ a{color:var(--accent);font-weight:700}
     </div>
     <button class="btn btn-outline" id="schedRefresh" style="flex-shrink:0">最新の予定に更新</button>
   </div>
-  <p class="small" style="margin:8px 0 0">各自が自分の名前を選んで予定を登録し、登録した予定は全員に表示されます。日付を押すと、その日の全員の予定が見られます。</p>
+  <p class="small" style="margin:8px 0 0">各自が自分の名前を選んで予定を登録し、登録した予定は全員に表示されます。日付を押すと、その日の全員の予定が見られます。同じ予定を複数日に入れたいときは「複数日を選択」を押してから、登録したい日付を続けて押してください。</p>
   <div class="warnbox" id="schedSetup" style="display:none">
     予定機能を使うには、Supabase側の設定がまだ必要です。「共有設定」タブの更新SQLをSupabaseのSQL Editorで1回実行してください（予定用の表が追加されます。打刻などの既存機能には影響しません）。
     <div style="margin-top:8px"><button class="btn btn-accent" id="schedGotoShare" type="button">共有設定タブを開く</button></div>
@@ -205,11 +217,18 @@ a{color:var(--accent);font-weight:700}
   <div class="legend" aria-label="区分の色">
     <span><i class="cat-work"></i>出勤</span><span><i class="cat-off"></i>休み</span><span><i class="cat-trip"></i>出張</span><span><i class="cat-home"></i>在宅</span><span><i class="cat-other"></i>その他</span>
   </div>
+  <div class="multi-bar">
+    <button class="btn btn-outline" id="schedMultiToggle" type="button" aria-pressed="false">複数日を選択</button>
+    <button class="btn btn-outline" id="schedWeekdays" type="button" style="display:none">平日（月〜金）をすべて選択</button>
+    <button class="btn btn-outline" id="schedMultiClear" type="button" style="display:none">選択を1日に戻す</button>
+    <span class="small" id="schedMultiInfo" aria-live="polite"></span>
+  </div>
   <div class="cal-head" aria-hidden="true"><span class="sun">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="sat">土</span></div>
   <div class="cal-grid" id="calGrid"></div>
 
   <div class="card" style="margin-top:18px" id="schedFormCard">
     <h3 style="color:var(--text);font-size:15px" id="schedFormTitle">予定を登録</h3>
+    <div class="sched-multi-summary" id="schedMultiSummary" style="display:none"></div>
     <label style="margin-top:12px">登録する人<select id="schedEmp"></select></label>
     <label style="margin-top:12px">区分</label>
     <div class="cat-btns" id="schedCats" role="group" aria-label="区分"></div>
@@ -225,7 +244,7 @@ a{color:var(--accent);font-weight:700}
     </div>
     <div id="schedDelBox"></div>
     <div id="schedMsg" style="margin-top:12px"></div>
-    <p class="small" style="margin:10px 0 0">1人1日1件まで登録できます。同じ日の予定を変えたいときは、内容を直して「予定を更新する」を押してください。</p>
+    <p class="small" style="margin:10px 0 0">1人1日1件まで登録できます。同じ日の予定を変えたいときは、内容を直して「予定を更新する」を押してください。複数日選択で登録すると、選んだすべての日に同じ区分・時刻・メモが入り、すでに予定がある日はその内容で上書きされます。削除は1日ずつ行います（複数日選択を解除してから、その日を選んでください）。</p>
   </div>
 
   <h2 id="schedDayTitle">その日の予定</h2>
@@ -609,6 +628,7 @@ grant execute on function delete_schedule(bigint, text) to anon, authenticated;<
       <li>「従業員」タブは、月次レポートと同一のパスワードを入力しないと開けなくなりました。データベース側でも従業員の追加・編集・削除にパスワードを必須にするには、最新版HTMLを公開した後に上の更新SQLを1回実行してください（パスワードは変わりません。旧版HTMLのままSQLを実行すると、従業員の変更が保存できなくなります）。</li>
       <li>月次レポートと従業員画面の共通パスワードは、上のSQLを実行するときに設定したものを使います。照合はデータベース側で行われ、レポートのデータは照合が通るまでこのページに読み込まれません。</li>
       <li>日報（出勤時・退勤時）・勤務場所・備考・予定メモにURL（https://…／http://…／www.…／tapet-three.github.io/kintai/ のようなスキームなしの形式）を貼ると、入力欄の下のプレビューと、「本日の勤務状況」・勤務中画面・月次レポート・予定一覧で表示されるときに自動で押せるリンクになります（新しいタブで開きます）。保存データは元の文字列のままなので、すでに登録済みのURLも表示時にリンクになります。この変更にSupabase側のSQL実行は不要です。</li>
+      <li>予定は複数日を選択して、同じ内容をまとめて登録できるようになりました。「予定」タブで「複数日を選択」を押してから登録したい日付を続けて押し（もう一度押すと解除、「平日（月〜金）をすべて選択」も使えます）、区分・時刻・メモを入れて「選択した○日に同じ予定を登録する」を押してください。すでに予定がある日はその内容で上書きされ、登録前に上書きされる日が表示されます。削除は従来どおり1日ずつです。この変更にSupabase側のSQL実行は不要です。</li>
     </ul>
   </div>
 </section>
@@ -617,7 +637,7 @@ grant execute on function delete_schedule(bigint, text) to anon, authenticated;<
   <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:20px;flex-wrap:wrap">
     <div>
       <h2 style="margin-top:0;font-size:20px">操作マニュアル</h2>
-      <p class="small" style="margin:2px 0 0">2026年12月16日 改訂版（休憩の自動適用・従業員画面のパスワード保護・日報URLのリンク化に対応）</p>
+      <p class="small" style="margin:2px 0 0">2026年12月17日 改訂版（休憩の自動適用・従業員画面のパスワード保護・日報URLのリンク化・予定の複数日登録に対応）</p>
     </div>
     <button class="btn btn-outline" id="manualDownload" type="button">マニュアルをテキストでダウンロード</button>
   </div>
@@ -684,6 +704,7 @@ grant execute on function delete_schedule(bigint, text) to anon, authenticated;<
       <li>「予定」タブを開くと、今日から2週間先までのカレンダーが表示されます。日付を押すと、その日の全員の予定と未登録者が見られます。</li>
       <li>登録するときは、日付を選び、「登録する人」で自分の名前を選び、区分（出勤／休み／出張／在宅／その他）を押します。開始・終了時刻とメモは任意です。</li>
       <li>「予定を登録する」を押すと、全員の画面に表示されます。1人1日1件までで、同じ日の予定を直したいときは内容を変更して「予定を更新する」を押します。消したいときは「この日の予定を削除」を押します。</li>
+      <li><strong>同じ予定を複数日に入れる場合</strong>：「複数日を選択」を押してから、登録したい日付を続けて押します（選んだ日には✓が付きます。もう一度押すと解除されます。最後の1日は解除できません）。「平日（月〜金）をすべて選択」で表示期間内の平日をまとめて選ぶことも、「選択を1日に戻す」で選び直すこともできます。区分・開始／終了時刻・メモを入力して「選択した○日に同じ予定を登録する」を押すと、選んだすべての日に同じ内容が登録されます。すでに予定がある日はその内容で上書きされ、登録前にフォーム内に上書きされる日が表示されます。登録が終わると複数日選択は自動で解除されます。削除は1日ずつ行ってください（複数日選択中は削除ボタンが出ません）。</li>
       <li>予定の登録と打刻は別です。予定を登録しただけでは出勤したことにはなりません。当日は必ず「打刻」タブで出勤・退勤を押してください。</li>
     </ol>
   </div>
@@ -751,7 +772,7 @@ grant execute on function delete_schedule(bigint, text) to anon, authenticated;<
     <h3>Excelファイルが添付できません</h3>
     <p>添付できるのは .xlsx／.xls／.xlsm 形式で10MBまでのファイルです。形式とサイズを確認してください。それでも添付できない場合は、「共有設定」タブのSQLが実行済みか管理者に確認してください。</p>
     <h3>予定が保存できません</h3>
-    <p>登録できるのは今日から2週間先までです。終了時刻は開始時刻より後にしてください。保存できない場合は、「共有設定」タブのSQLが実行済みか管理者に確認してください。</p>
+    <p>登録できるのは今日から2週間先までです。終了時刻は開始時刻より後にしてください。複数日選択で一部の日だけ保存できなかった場合は、失敗した日だけ選択が残るので、通信環境を確認してもう一度登録してください。保存できない場合は、「共有設定」タブのSQLが実行済みか管理者に確認してください。</p>
     <h3>月次レポート・従業員画面のパスワードが分かりません</h3>
     <p>パスワードは月次レポートと従業員画面で共通で、このページには保存されていません。管理者に確認してください。変更する場合は、Supabase側で設定し直す必要があります（HTMLには書き込まないでください）。</p>
   </div>
@@ -808,7 +829,8 @@ var state={
   selectedId:null, unlocked:false, reportPw:"", empUnlocked:false, empPw:"", month:null, filterId:"all",
   sb:null, sbUrl:"", sbKey:"",
   schedules:[], /* {id,employeeId,planDate,category,startTime,endTime,memo} */
-  schedDate:null, schedCategory:"出勤", scheduleReady:null, nextSchedId:1
+  schedDate:null, schedCategory:"出勤", scheduleReady:null, nextSchedId:1,
+  schedMulti:false, schedDates:[] /* 複数日選択中の日付（昇順）。schedDateは一覧表示中の日 */
 };
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -1214,13 +1236,32 @@ function schedTimeLabel(s){
   return "";
 }
 var schedLoadedKey=null, schedBusy=false;
+function schedSelectedDates(){
+  /* 登録対象の日付。複数日選択中は選択中の全日付、それ以外は表示中の1日 */
+  return state.schedMulti&&state.schedDates.length?state.schedDates.slice().sort():[state.schedDate];
+}
 function renderSchedule(){
   var from=todayStr(), to=addDaysStr(from,14);
   if(!state.schedDate||state.schedDate<from||state.schedDate>to)state.schedDate=from;
+  state.schedDates=(state.schedDates||[]).filter(function(d){return d>=from&&d<=to});
+  if(state.schedMulti&&!state.schedDates.length)state.schedDates=[state.schedDate];
+  if(!state.schedMulti)state.schedDates=[state.schedDate];
   var setupNeeded=!!state.sb&&state.scheduleReady===false;
   $("schedRange").textContent="今日から2週間先まで（"+fmtDateLabel(from)+"〜"+fmtDateLabel(to)+"）";
   $("schedSetup").style.display=setupNeeded?"block":"none";
   $("schedLocal").style.display=!state.sb?"block":"none";
+  var selDates=schedSelectedDates();
+  var multiToggle=$("schedMultiToggle");
+  multiToggle.textContent=state.schedMulti?"複数日を選択中（押すと解除）":"複数日を選択";
+  multiToggle.setAttribute("aria-pressed",String(state.schedMulti));
+  multiToggle.disabled=schedBusy;
+  $("schedWeekdays").style.display=state.schedMulti?"inline-block":"none";
+  $("schedWeekdays").disabled=schedBusy;
+  $("schedMultiClear").style.display=state.schedMulti?"inline-block":"none";
+  $("schedMultiClear").disabled=schedBusy;
+  $("schedMultiInfo").textContent=state.schedMulti
+    ?selDates.length+"日選択中："+selDates.map(fmtDateLabel).join("、")+"（日付を押すと選択／解除が切り替わります）"
+    :"";
   /* カレンダー（曜日列に合わせて先頭に空きセル） */
   var cells="";
   for(var b=0;b<dowOf(from);b++)cells+='<div class="cal-cell blank" aria-hidden="true"></div>';
@@ -1234,15 +1275,31 @@ function renderSchedule(){
     if(dayPlans.length&&counts["出勤"]===dayPlans.length){
       lines.push(dayPlans.length===state.employees.length?"全員出勤":"出勤"+counts["出勤"]+"人");
     }
-    cells+='<button type="button" class="cal-cell'+(ds===state.schedDate?" selected":"")+(dow===0?" sun":dow===6?" sat":"")+'" data-sched-date="'+ds+'" aria-pressed="'+(ds===state.schedDate)+'" aria-label="'+fmtDateLabel(ds)+" 予定"+dayPlans.length+'人">'
+    var inMulti=state.schedMulti&&selDates.indexOf(ds)>=0;
+    cells+='<button type="button" class="cal-cell'+(ds===state.schedDate?" selected":"")+(inMulti?" multi":"")+(dow===0?" sun":dow===6?" sat":"")+'" data-sched-date="'+ds+'" aria-pressed="'+(state.schedMulti?inMulti:ds===state.schedDate)+'" aria-label="'+fmtDateLabel(ds)+" 予定"+dayPlans.length+"人"+(inMulti?"（複数日選択中）":"")+'"'+(schedBusy?" disabled":"")+">"
+      +(inMulti?'<span class="cal-check" aria-hidden="true">✓</span>':"")
       +'<span class="dnum">'+Number(ds.slice(8))+(ds===from?'<span class="today-mark">今日</span>':"")+"</span>"
       +'<span class="csum">'+(lines.length?lines.join("<br>"):"未登録")+"</span></button>";
   }
   $("calGrid").innerHTML=cells;
   Array.prototype.forEach.call(document.querySelectorAll("[data-sched-date]"),function(btn){
     btn.addEventListener("click",function(){
-      state.schedDate=btn.getAttribute("data-sched-date");
-      schedLoadedKey=null;$("schedMsg").innerHTML="";$("schedErr").textContent="";$("schedDelBox").innerHTML="";
+      var ds=btn.getAttribute("data-sched-date");
+      $("schedMsg").innerHTML="";$("schedErr").textContent="";$("schedDelBox").innerHTML="";
+      if(state.schedMulti){
+        /* 複数日選択中は選択／解除の切り替え。入力中の区分・時刻・メモは保持する。
+           最後の1日は外せない（登録対象が0日にならないように） */
+        var idx=state.schedDates.indexOf(ds);
+        if(idx>=0){
+          if(state.schedDates.length>1)state.schedDates.splice(idx,1);
+        }else{
+          state.schedDates.push(ds);state.schedDates.sort();
+        }
+        state.schedDate=ds;
+      }else{
+        state.schedDate=ds;
+        schedLoadedKey=null;
+      }
       renderSchedule();
     });
   });
@@ -1255,7 +1312,9 @@ function renderSchedule(){
   var empId=Number(sel.value||state.selectedId);
   var emp=state.employees.find(function(e){return e.id===empId});
   var existing=scheduleOf(empId,state.schedDate);
-  var key=empId+"|"+state.schedDate;
+  /* 複数日選択中は日付を押してもフォームを読み直さない（入力中の内容を保持する）。
+     人を変えたときだけ、その人の表示中の日の予定を雛形として読み込む */
+  var key=empId+"|"+(state.schedMulti?"multi":state.schedDate);
   if(key!==schedLoadedKey){
     state.schedCategory=existing?existing.category:"出勤";
     $("schedStart").value=existing?existing.startTime:"";
@@ -1264,7 +1323,18 @@ function renderSchedule(){
     schedLoadedKey=key;
   }
   updateLinkPreview("schedMemo","schedMemoPreview");
-  $("schedFormTitle").textContent=emp?fmtDateLabel(state.schedDate)+"・"+emp.name+"さんの予定":fmtDateLabel(state.schedDate)+"の予定を登録";
+  $("schedFormTitle").textContent=state.schedMulti
+    ?(emp?selDates.length+"日分・"+emp.name+"さんの予定（同じ内容を登録）":selDates.length+"日分の予定を登録（同じ内容）")
+    :(emp?fmtDateLabel(state.schedDate)+"・"+emp.name+"さんの予定":fmtDateLabel(state.schedDate)+"の予定を登録");
+  var summary=$("schedMultiSummary");
+  if(state.schedMulti){
+    var overwriteDates=emp?selDates.filter(function(d){return scheduleOf(empId,d)}):[];
+    summary.style.display="block";
+    summary.innerHTML="登録する日（"+selDates.length+"日）："+esc(selDates.map(fmtDateLabel).join("、"))
+      +(overwriteDates.length?'<br><span class="overwrite">うち'+esc(overwriteDates.map(fmtDateLabel).join("、"))+"はすでに予定があるため、この内容で上書きされます。</span>":"");
+  }else{
+    summary.style.display="none";summary.innerHTML="";
+  }
   $("schedCats").innerHTML=SCHED_CATS.map(function(c){
     return '<button type="button" class="cat-btn '+catClass(c)+(c===state.schedCategory?" active":"")+'" data-sched-cat="'+c+'" aria-pressed="'+(c===state.schedCategory)+'">'+c+"</button>";
   }).join("");
@@ -1277,8 +1347,11 @@ function renderSchedule(){
       });
     });
   });
-  $("schedSave").textContent=existing?"予定を更新する":"予定を登録する";
-  $("schedDelete").style.display=existing?"inline-block":"none";
+  $("schedSave").textContent=state.schedMulti
+    ?"選択した"+selDates.length+"日に同じ予定を登録する"
+    :(existing?"予定を更新する":"予定を登録する");
+  /* 削除は1日ずつ。複数日選択中は誤って複数日消さないよう出さない */
+  $("schedDelete").style.display=!state.schedMulti&&existing?"inline-block":"none";
   var disableForm=setupNeeded||schedBusy;
   $("schedEmp").disabled=disableForm;
   ["schedStart","schedEnd","schedMemo","schedSave","schedDelete"].forEach(function(id){$(id).disabled=disableForm||!emp});
@@ -1309,41 +1382,68 @@ async function saveSchedule(){
   if(schedBusy)return;
   $("schedErr").textContent="";
   var empId=Number($("schedEmp").value||state.selectedId);
-  var date=state.schedDate, from=todayStr(), to=addDaysStr(from,14);
+  var dates=schedSelectedDates(), from=todayStr(), to=addDaysStr(from,14);
   var start=$("schedStart").value, end=$("schedEnd").value, memo=$("schedMemo").value.trim();
   if(!empId){$("schedErr").textContent="登録する人を選んでください";return}
-  if(date<from||date>to){$("schedErr").textContent="登録できるのは今日から2週間先までです";renderSchedule();return}
+  if(!dates.length||dates.some(function(d){return d<from||d>to})){$("schedErr").textContent="登録できるのは今日から2週間先までです";renderSchedule();return}
   if(start&&end&&end<=start){$("schedErr").textContent="終了時刻は開始時刻より後にしてください";return}
   if(state.sb&&state.scheduleReady===false){
     $("schedErr").textContent="予定用の設定が未完了です。「共有設定」タブの更新SQLをSupabaseで1回実行してください。";
     return;
   }
   var emp=state.employees.find(function(e){return e.id===empId});
-  var isUpdate=!!scheduleOf(empId,date);
+  var category=state.schedCategory;
+  var updateCount=dates.filter(function(d){return scheduleOf(empId,d)}).length;
   schedBusy=true;renderSchedule();
-  try{
-    var saved;
-    if(state.sb){
-      var res=await state.sb.rpc("save_schedule",{p_employee_id:empId,p_plan_date:date,p_category:state.schedCategory,p_start_time:start,p_end_time:end,p_memo:memo});
-      if(res.error)throw res.error;
-      saved=res.data&&res.data[0]?mapSchedule(res.data[0]):{id:0,employeeId:empId,planDate:date,category:state.schedCategory,startTime:start,endTime:end,memo:memo};
-      state.scheduleReady=true;
-    }else{
-      var cur=scheduleOf(empId,date);
-      saved={id:cur?cur.id:state.nextSchedId++,employeeId:empId,planDate:date,category:state.schedCategory,startTime:start,endTime:end,memo:memo};
+  /* 既存の save_schedule を日ごとに呼ぶため、Supabase側の追加設定は不要。
+     途中で失敗した日があっても、成功した日は反映し、失敗した日だけ知らせる */
+  var done=[], failed=[];
+  for(var i=0;i<dates.length;i++){
+    var date=dates[i];
+    try{
+      var saved;
+      if(state.sb){
+        var res=await state.sb.rpc("save_schedule",{p_employee_id:empId,p_plan_date:date,p_category:category,p_start_time:start,p_end_time:end,p_memo:memo});
+        if(res.error)throw res.error;
+        saved=res.data&&res.data[0]?mapSchedule(res.data[0]):{id:0,employeeId:empId,planDate:date,category:category,startTime:start,endTime:end,memo:memo};
+        state.scheduleReady=true;
+      }else{
+        var cur=scheduleOf(empId,date);
+        saved={id:cur?cur.id:state.nextSchedId++,employeeId:empId,planDate:date,category:category,startTime:start,endTime:end,memo:memo};
+      }
+      state.schedules=state.schedules.filter(function(x){return!(x.employeeId===empId&&x.planDate===date)}).concat([saved]);
+      done.push(date);
+    }catch(e){
+      console.warn(e);
+      failed.push(date);
     }
-    state.schedules=state.schedules.filter(function(s){return!(s.employeeId===empId&&s.planDate===date)}).concat([saved]);
-    schedBusy=false;
-    $("schedMsg").innerHTML='<div class="success">'+esc(emp?emp.name:"")+"さんの"+fmtDateLabel(date)+"の予定（"+esc(state.schedCategory)+"）を"+(isUpdate?"更新":"登録")+"しました"
-      +(state.sb?"。全員の画面に表示されます。":"（この端末の表示のみで、共有されていません）")+"</div>";
-    renderSchedule();renderPunch();
-  }catch(e){
-    console.warn(e);
-    schedBusy=false;
-    if(state.sb)state.scheduleReady=false;
-    $("schedErr").textContent="予定を保存できませんでした。「共有設定」タブの更新SQLを実行済みか、通信環境を確認してください。";
-    renderSchedule();
   }
+  schedBusy=false;
+  if(!failed.length){
+    var dateLabel=dates.length===1?fmtDateLabel(dates[0]):dates.map(fmtDateLabel).join("、")+"の"+dates.length+"日分";
+    var verb=dates.length===1?(updateCount?"更新":"登録"):"登録";
+    if(state.schedMulti){
+      /* 登録が済んだら複数日選択を解除し、誤って再登録しないようにする */
+      state.schedMulti=false;
+      if(dates.indexOf(state.schedDate)<0)state.schedDate=dates[0];
+      state.schedDates=[state.schedDate];
+      schedLoadedKey=empId+"|"+state.schedDate;
+    }
+    $("schedMsg").innerHTML='<div class="success">'+esc(emp?emp.name:"")+"さんの"+esc(dateLabel)+"の予定（"+esc(category)+"）を"+verb+"しました"
+      +(updateCount&&dates.length>1?"（うち"+updateCount+"日は既存の予定を上書き）":"")
+      +(state.sb?"。全員の画面に表示されます。":"（この端末の表示のみで、共有されていません）")+"</div>";
+  }else{
+    if(state.sb&&!done.length)state.scheduleReady=false;
+    if(state.schedMulti&&done.length){
+      /* 失敗した日だけ選択を残し、そのまま再登録できるようにする */
+      state.schedDates=failed.slice();
+      state.schedDate=failed[0];
+    }
+    $("schedErr").textContent=(done.length
+      ?done.length+"日分は登録できましたが、"+failed.map(fmtDateLabel).join("、")+"は保存できませんでした。選択は失敗した日だけ残してあります。通信環境を確認して、もう一度登録してください。"
+      :"予定を保存できませんでした。「共有設定」タブの更新SQLを実行済みか、通信環境を確認してください。");
+  }
+  renderSchedule();renderPunch();
 }
 async function deleteSchedule(){
   if(schedBusy)return;
@@ -1785,6 +1885,34 @@ $("schedEmp").addEventListener("change",function(){
   state.selectedId=Number($("schedEmp").value)||null;
   schedLoadedKey=null;$("schedMsg").innerHTML="";$("schedErr").textContent="";$("schedDelBox").innerHTML="";
   syncDrafts();renderSchedule();renderPunch();
+});
+$("schedMultiToggle").addEventListener("click",function(){
+  if(schedBusy)return;
+  var empId=Number($("schedEmp").value||state.selectedId);
+  state.schedMulti=!state.schedMulti;
+  state.schedDates=[state.schedDate];
+  /* 切り替えても入力中の区分・時刻・メモを消さない */
+  schedLoadedKey=empId+"|"+(state.schedMulti?"multi":state.schedDate);
+  $("schedMsg").innerHTML="";$("schedErr").textContent="";$("schedDelBox").innerHTML="";
+  renderSchedule();
+});
+$("schedWeekdays").addEventListener("click",function(){
+  if(schedBusy||!state.schedMulti)return;
+  var from=todayStr(), days=[];
+  for(var i=0;i<=14;i++){
+    var ds=addDaysStr(from,i), dow=dowOf(ds);
+    if(dow>=1&&dow<=5)days.push(ds);
+  }
+  state.schedDates=days;
+  if(days.indexOf(state.schedDate)<0)state.schedDate=days[0];
+  $("schedMsg").innerHTML="";$("schedErr").textContent="";$("schedDelBox").innerHTML="";
+  renderSchedule();
+});
+$("schedMultiClear").addEventListener("click",function(){
+  if(schedBusy||!state.schedMulti)return;
+  state.schedDates=[state.schedDate];
+  $("schedMsg").innerHTML="";$("schedErr").textContent="";
+  renderSchedule();
 });
 $("schedSave").addEventListener("click",saveSchedule);
 $("schedDelete").addEventListener("click",function(){
