@@ -161,7 +161,7 @@ a{color:var(--accent);font-weight:700}
 <!-- ============ 打刻 ============ -->
 <section id="view-punch" class="view active">
   <!-- アプリバージョン：勤怠管理アプリを変更するたびに、ここの数字を必ず更新すること（例：1.0.0 → 1.0.1。機能追加は真ん中の数字、大きな変更は先頭の数字を上げる）。打刻画面の右上に表示される。 -->
-  <div class="version-row"><span class="version-badge" aria-label="アプリバージョン 2.1.0">Ver. 2.1.0</span></div>
+  <div class="version-row"><span class="version-badge" aria-label="アプリバージョン 2.2.0">Ver. 2.2.0</span></div>
   <div class="clock"><div class="clock-date" id="clockDate">—</div><div class="clock-time mono" id="clockTime">--:--:--</div></div>
   <div class="chips" id="empChips"></div>
 
@@ -267,6 +267,7 @@ a{color:var(--accent);font-weight:700}
     <div class="month-nav"><button id="prevMonth">← 前月</button><strong style="font-size:18px" id="monthLabel"></strong><button id="nextMonth">翌月 →</button></div>
     <div style="text-align:right;margin-top:6px"><button id="lockBtn" style="background:none;border:0;text-decoration:underline;color:var(--dim);cursor:pointer;min-height:36px">レポートをロックする</button></div>
     <h3 style="margin-top:8px">従業員別集計</h3>
+    <p class="small" style="margin:4px 0 0">残業時間は、1日の実働時間のうち8時間を超えた分の合計です。</p>
     <ul class="list" id="summaryList"></ul>
     <div style="display:flex;gap:8px;margin-top:18px;align-items:flex-end">
       <label style="flex:1">従業員<select id="filterEmp"><option value="all">全員</option></select></label>
@@ -628,6 +629,7 @@ grant execute on function delete_schedule(bigint, text) to anon, authenticated;<
       <li>「従業員」タブは、月次レポートと同一のパスワードを入力しないと開けなくなりました。データベース側でも従業員の追加・編集・削除にパスワードを必須にするには、最新版HTMLを公開した後に上の更新SQLを1回実行してください（パスワードは変わりません。旧版HTMLのままSQLを実行すると、従業員の変更が保存できなくなります）。</li>
       <li>月次レポートと従業員画面の共通パスワードは、上のSQLを実行するときに設定したものを使います。照合はデータベース側で行われ、レポートのデータは照合が通るまでこのページに読み込まれません。</li>
       <li>日報（出勤時・退勤時）・勤務場所・備考・予定メモにURL（https://…／http://…／www.…／tapet-three.github.io/kintai/ のようなスキームなしの形式）を貼ると、入力欄の下のプレビューと、「本日の勤務状況」・勤務中画面・月次レポート・予定一覧で表示されるときに自動で押せるリンクになります（新しいタブで開きます）。保存データは元の文字列のままなので、すでに登録済みのURLも表示時にリンクになります。この変更にSupabase側のSQL実行は不要です。</li>
+      <li>月次レポートに残業時間を表示するようになりました。残業時間は1日の実働時間のうち8時間を超えた分で、従業員別集計には月の合計、日ごとの記録にはその日の残業時間が表示されます。CSV出力にも「残業(分)」列が追加されました。既存の記録から自動で計算されるため、過去の月にもそのまま表示され、Supabase側のSQL実行は不要です。</li>
       <li>予定は複数日を選択して、同じ内容をまとめて登録できるようになりました。「予定」タブで「複数日を選択」を押してから登録したい日付を続けて押し（もう一度押すと解除、「平日（月〜金）をすべて選択」も使えます）、区分・時刻・メモを入れて「選択した○日に同じ予定を登録する」を押してください。すでに予定がある日はその内容で上書きされ、登録前に上書きされる日が表示されます。削除は従来どおり1日ずつです。この変更にSupabase側のSQL実行は不要です。</li>
     </ul>
   </div>
@@ -637,7 +639,7 @@ grant execute on function delete_schedule(bigint, text) to anon, authenticated;<
   <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:20px;flex-wrap:wrap">
     <div>
       <h2 style="margin-top:0;font-size:20px">操作マニュアル</h2>
-      <p class="small" style="margin:2px 0 0">2026年12月17日 改訂版（休憩の自動適用・従業員画面のパスワード保護・日報URLのリンク化・予定の複数日登録に対応）</p>
+      <p class="small" style="margin:2px 0 0">2026年12月18日 改訂版（休憩の自動適用・従業員画面のパスワード保護・日報URLのリンク化・予定の複数日登録・月次レポートの残業時間表示に対応）</p>
     </div>
     <button class="btn btn-outline" id="manualDownload" type="button">マニュアルをテキストでダウンロード</button>
   </div>
@@ -713,15 +715,16 @@ grant execute on function delete_schedule(bigint, text) to anon, authenticated;<
     <h2>5. 管理者：月次レポート</h2>
     <ol>
       <li>「月次レポート」タブを開き、パスワード（従業員画面と共通）を入力して「レポートを表示」を押します。パスワードは共有データベース側で照合され、このページには保存されていません。</li>
-      <li>「前月／翌月」で表示する月を切り替えます。従業員別集計（出勤日数と実働時間の合計）と、日ごとの記録（出勤・退勤時刻、休憩、実働時間、勤務場所、日報、添付ファイル）が表示されます。</li>
+      <li>「前月／翌月」で表示する月を切り替えます。従業員別集計（出勤日数、実働時間の合計、残業時間の合計）と、日ごとの記録（出勤・退勤時刻、休憩、実働時間、残業時間、勤務場所、日報、添付ファイル）が表示されます。</li>
+      <li><strong>残業時間は、1日の実働時間のうち8時間を超えた分</strong>です。例えば9:00出勤・18:00退勤は実働8時間で残業0分、9:00出勤・19:00退勤は実働9時間で残業1時間になります。従業員別集計の残業時間は、日ごとの残業時間を合計したものです。退勤打刻がない日は残業時間に含まれません。</li>
       <li>休憩時間は自動計算された値が表示されます（6時間未満：0分／6時間以上8時間未満：45分／8時間以上：60分）。</li>
-      <li>従業員のプルダウンで表示を1人に絞り込めます。「CSV出力」を押すと、表示中の月（絞り込み適用）の勤怠CSVをダウンロードできます。CSVの「休憩(分)」にも自動計算された値が入ります。</li>
+      <li>従業員のプルダウンで表示を1人に絞り込めます。「CSV出力」を押すと、表示中の月（絞り込み適用）の勤怠CSVをダウンロードできます。CSVの「休憩(分)」にも自動計算された値が入り、「残業(分)」列にその日の残業時間（1日の実働8時間を超えた分）が入ります。</li>
       <li>確認が終わったら「レポートをロックする」を押してください。</li>
     </ol>
     <h3>記録の修正・削除</h3>
     <ol>
       <li>直したい記録の「修正」を押します。出勤・退勤時刻、勤務場所、日報、備考、添付ファイルの差し替え・削除ができます。</li>
-      <li>休憩時間は手入力できません。修正画面に、出勤・退勤時刻から自動計算した休憩時間と実働時間が表示されます。時刻を変更すると、その場で再計算されます。</li>
+      <li>休憩時間は手入力できません。修正画面に、出勤・退勤時刻から自動計算した休憩時間・実働時間・残業時間が表示されます。時刻を変更すると、その場で再計算されます。</li>
       <li>日報や備考だけを直して時刻を変えない場合は、記録済みの休憩時間がそのまま残ります（変更前の記録を直すときも、時刻を変えなければ休憩は変わりません）。</li>
       <li>「保存する」を押して反映します。記録ごと消したい場合は「この記録を削除」を押します（添付ファイルも削除され、元に戻せません）。</li>
       <li>打刻忘れの場合は、従業員から申告を受けてこの画面で時刻を入れてください。休憩は自動で計算されます。</li>
@@ -790,7 +793,7 @@ grant execute on function delete_schedule(bigint, text) to anon, authenticated;<
     </ul>
     <h3>管理者（月末）</h3>
     <ul>
-      <li>月次レポートで全員の記録（時刻・休憩・実働）を確認した</li>
+      <li>月次レポートで全員の記録（時刻・休憩・実働・残業）を確認した</li>
       <li>打刻忘れ・誤打刻を「修正」で直した（休憩は自動再計算）</li>
       <li>CSVを出力した</li>
       <li>添付ファイルをZIPでダウンロードし、Dropboxに移して中身を確認した</li>
@@ -922,6 +925,8 @@ function autoBreakMinutes(clockInAt,clockOutAt){
   return 0;
 }
 function completedMinutes(rec){if(!rec||rec.clockInAt==null||rec.clockOutAt==null)return null;return Math.max(0,Math.round((rec.clockOutAt-rec.clockInAt)/60000)-rec.breakMinutes)}
+/* 残業時間は、1日の実働時間のうち8時間を超えた分とする（退勤打刻がない日は対象外） */
+function overtimeMinutes(rec){var wm=completedMinutes(rec);return wm==null?null:Math.max(0,wm-8*60)}
 
 /* ===== Supabase 同期（接続時のみ） ===== */
 function setConn(on,msg){
@@ -1482,10 +1487,11 @@ function renderMonth(){
   var sums=state.employees.map(function(e){
     var mine=all.filter(function(r){return r.employeeId===e.id&&r.clockInAt!=null});
     var total=mine.reduce(function(s,r){return s+(completedMinutes(r)||0)},0);
-    return{e:e,days:mine.length,total:total};
+    var overtime=mine.reduce(function(s,r){return s+(overtimeMinutes(r)||0)},0);
+    return{e:e,days:mine.length,total:total,overtime:overtime};
   }).filter(function(s){return s.days>0});
   $("summaryList").innerHTML=sums.length?sums.map(function(s){
-    return '<li><div style="display:flex;justify-content:space-between;gap:10px"><span><strong style="font-size:14px">'+esc(s.e.name)+'</strong>'+(s.e.department?' <span class="small">'+esc(s.e.department)+"</span>":"")+'</span><span class="mono" style="font-size:14px">'+s.days+"日 ・ <strong>"+fmtDur(s.total)+"</strong></span></div></li>";
+    return '<li><div style="display:flex;justify-content:space-between;gap:10px"><span><strong style="font-size:14px">'+esc(s.e.name)+'</strong>'+(s.e.department?' <span class="small">'+esc(s.e.department)+"</span>":"")+'</span><span class="mono" style="font-size:14px;text-align:right;white-space:nowrap">'+s.days+"日 ・ 実働 <strong>"+fmtDur(s.total)+'</strong><br><span class="small">残業 </span><strong'+(s.overtime>0?' style="color:var(--stamp)"':"")+">"+fmtDur(s.overtime)+"</strong></span></div></li>";
   }).join(""):'<li class="small">この月の勤務記録はまだありません。</li>';
   var sel=$("filterEmp");
   var cur=sel.value||"all";
@@ -1500,7 +1506,7 @@ function renderMonth(){
   $("dailyBox").innerHTML=dates.length?dates.map(function(d){
     return '<h2 style="font-size:15px" class="mono">'+d.slice(5).replace("-","/")+"（"+weekdayJa(d)+'）</h2><ul class="list">'+byDate[d].map(function(r){
       var emp=state.employees.find(function(e){return e.id===r.employeeId});
-      var wm=completedMinutes(r);
+      var wm=completedMinutes(r), om=overtimeMinutes(r);
       var extra="";
       if(r.workLocation)extra+='<p style="font-size:12px;margin:2px 0 0">勤務場所：'+linkifyReport(r.workLocation)+"</p>";
       if(r.startReport)extra+='<p style="font-size:12px;margin:2px 0 0;white-space:pre-wrap"><strong>出勤時日報：</strong>'+linkifyReport(r.startReport)+"</p>";
@@ -1508,7 +1514,7 @@ function renderMonth(){
       extra+=fileLinkHtml("出勤時日報",r.startFileName,r.startFilePath);
       extra+=fileLinkHtml("退勤時日報",r.endFileName,r.endFilePath);
       if(r.note)extra+='<p style="font-size:12px;margin:2px 0 0">備考：'+linkifyReport(r.note)+"</p>";
-      return '<li><div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:14px">'+esc(emp?emp.name:"")+'</strong><button class="btn btn-outline" style="min-height:36px;padding:4px 14px;font-size:12px" data-edit="'+r.id+'">修正</button></div><p class="mono small" style="margin:2px 0 0">'+fmtTime(r.clockInAt)+" 〜 "+fmtTime(r.clockOutAt)+" ・ 休憩 "+fmtDur(r.breakMinutes)+" ・ 実働 "+(wm!=null?fmtDur(wm):"—（退勤打刻なし）")+"</p>"+extra+"</li>";
+      return '<li><div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:14px">'+esc(emp?emp.name:"")+'</strong><button class="btn btn-outline" style="min-height:36px;padding:4px 14px;font-size:12px" data-edit="'+r.id+'">修正</button></div><p class="mono small" style="margin:2px 0 0">'+fmtTime(r.clockInAt)+" 〜 "+fmtTime(r.clockOutAt)+" ・ 休憩 "+fmtDur(r.breakMinutes)+" ・ 実働 "+(wm!=null?fmtDur(wm):"—（退勤打刻なし）")+(om!=null?" ・ 残業 "+(om>0?'<strong style="color:var(--stamp)">'+fmtDur(om)+"</strong>":fmtDur(om)):"")+"</p>"+extra+"</li>";
     }).join("")+"</ul>";
   }).join(""):'<p class="small" style="text-align:center;padding:24px 0">表示する記録がありません。</p>';
   Array.prototype.forEach.call(document.querySelectorAll("[data-edit]"),function(b){
@@ -1551,10 +1557,12 @@ function openEditor(recId){
     if(nIn==null||nOut==null){
       txt="休憩時間：出勤・退勤の両方が入力されると自動計算されます（6時間未満：0分／6時間以上8時間未満：45分／8時間以上：60分）。";
     }else if(ci===fmtTimeInput(r.clockInAt)&&co===fmtTimeInput(r.clockOutAt)){
-      txt="休憩時間："+fmtDur(r.breakMinutes)+"（記録済みの値です。出勤・退勤時刻を変更すると自動計算に切り替わります）";
+      var rwm=completedMinutes(r);
+      txt="休憩時間："+fmtDur(r.breakMinutes)+"（記録済みの値です。出勤・退勤時刻を変更すると自動計算に切り替わります）"+(rwm!=null?"・実働："+fmtDur(rwm)+"・残業："+fmtDur(Math.max(0,rwm-8*60)):"");
     }else{
       var bm=autoBreakMinutes(nIn,nOut);
-      txt="休憩時間："+fmtDur(bm)+"（自動計算）・実働："+fmtDur(Math.max(0,Math.round((nOut-nIn)/60000)-bm));
+      var nwm=Math.max(0,Math.round((nOut-nIn)/60000)-bm);
+      txt="休憩時間："+fmtDur(bm)+"（自動計算）・実働："+fmtDur(nwm)+"・残業："+fmtDur(Math.max(0,nwm-8*60));
     }
     $("edBreakInfo").textContent=txt;
   }
@@ -1646,9 +1654,9 @@ function buildCsv(recs){
   var escCsv=function(v){v=String(v==null?"":v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   var lines=recs.map(function(r){
     var emp=state.employees.find(function(e){return e.id===r.employeeId});
-    return [r.workDate,escCsv(emp?emp.name:""),escCsv(emp?emp.department:""),escCsv(r.workLocation),r.clockInAt!=null?fmtTime(r.clockInAt):"",r.clockOutAt!=null?fmtTime(r.clockOutAt):"",String(r.breakMinutes),String(completedMinutes(r)!=null?completedMinutes(r):""),escCsv(r.startReport),escCsv(r.startFileName||""),escCsv(r.endReport),escCsv(r.endFileName||""),escCsv(r.note)].join(",");
+    return [r.workDate,escCsv(emp?emp.name:""),escCsv(emp?emp.department:""),escCsv(r.workLocation),r.clockInAt!=null?fmtTime(r.clockInAt):"",r.clockOutAt!=null?fmtTime(r.clockOutAt):"",String(r.breakMinutes),String(completedMinutes(r)!=null?completedMinutes(r):""),String(overtimeMinutes(r)!=null?overtimeMinutes(r):""),escCsv(r.startReport),escCsv(r.startFileName||""),escCsv(r.endReport),escCsv(r.endFileName||""),escCsv(r.note)].join(",");
   });
-  return "﻿"+["日付,従業員,部署,勤務場所,出勤,退勤,休憩(分),実働(分),出勤時日報,出勤時日報添付ファイル,退勤時日報,退勤時日報添付ファイル,備考"].concat(lines).join("\r\n");
+  return "﻿"+["日付,従業員,部署,勤務場所,出勤,退勤,休憩(分),実働(分),残業(分),出勤時日報,出勤時日報添付ファイル,退勤時日報,退勤時日報添付ファイル,備考"].concat(lines).join("\r\n");
 }
 function exportCsv(){
   var url=URL.createObjectURL(new Blob([buildCsv(monthRecords())],{type:"text/csv;charset=utf-8"}));
